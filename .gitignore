@@ -1,0 +1,15 @@
+.vs/
+bin/
+obj/
+.vscode/
+*.user
+*.suo
+*.db
+*.db-shm
+*.db-wal
+*.log
+AppPackages/
+BundleArtifacts/
+artifacts/
+TestResults/
+*.trx
