@@ -71,7 +71,9 @@ public sealed class DatabaseBackupService
                 {
                     try
                     {
-                        File.Move(temporaryPath, _databasePath, overwrite: true);
+                        var stagedRestorePath = temporaryPath
+                            ?? throw new InvalidOperationException("The staged restore file is unavailable.");
+                        File.Move(stagedRestorePath, _databasePath, overwrite: true);
                         temporaryPath = null;
                         databaseReplaced = true;
                         break;
