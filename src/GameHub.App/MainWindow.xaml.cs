@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Text;
 using Windows.Storage.Pickers;
 using System.Globalization;
@@ -29,20 +30,22 @@ public sealed partial class MainWindow : Window
     private readonly DiagnosticsExportService _diagnosticsExportService;
     private readonly UserPreferencesService _preferencesService;
     private readonly IGameRepository _repository;
-    private readonly IPlaySessionRepository _sessionRepository;
+    private readonly IИгратьSessionRepository _sessionRepository;
     private readonly IGameLauncher _gameLauncher;
-    private readonly PlaySessionService _playSessionService;
+    private readonly ИгратьSessionService _playSessionService;
     private readonly IEnumerable<IPlatformIntegration> _integrations;
     private LibraryQuery _query = new();
     private bool _isReady;
-    private bool _isUpdatingGenreFilter;
+    private bool _isUpdatingЖанрFilter;
     private readonly DispatcherTimer _searchDebounceTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private string _detailsReturnPageTitle = "Library";
-    private string _detailsReturnPageSubtitle = "Your games, gathered in one place.";
+    private string _detailsReturnPageSubtitle = "Все ваши игры в одном месте.";
 
     public MainWindow()
     {
         InitializeComponent();
+        TrySetWindowIcon();
+        Content.KeyDown += MainWindow_KeyDown;
         _searchDebounceTimer.Tick += SearchDebounceTimer_Tick;
         Activated += MainWindow_Activated;
         _libraryService = App.Services.GetRequiredService<LibraryService>();
@@ -54,11 +57,44 @@ public sealed partial class MainWindow : Window
         _diagnosticsExportService = App.Services.GetRequiredService<DiagnosticsExportService>();
         _preferencesService = App.Services.GetRequiredService<UserPreferencesService>();
         _repository = App.Services.GetRequiredService<IGameRepository>();
-        _sessionRepository = App.Services.GetRequiredService<IPlaySessionRepository>();
+        _sessionRepository = App.Services.GetRequiredService<IИгратьSessionRepository>();
         _gameLauncher = App.Services.GetRequiredService<IGameLauncher>();
-        _playSessionService = App.Services.GetRequiredService<PlaySessionService>();
+        _playSessionService = App.Services.GetRequiredService<ИгратьSessionService>();
         _integrations = App.Services.GetServices<IPlatformIntegration>();
         _ = InitializeWindowAsync();
+    }
+
+
+    private void TrySetWindowIcon()
+    {
+        try
+        {
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "GameHub.ico");
+            if (!File.Exists(iconPath)) return;
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+            var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
+            Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId).SetIcon(iconPath);
+        }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Could not set GameHub window icon: {ex.Message}"); }
+    }
+
+    private void MainWindow_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        if (e.Key != Windows.System.VirtualKey.F11) return;
+        ToggleFullScreen();
+        e.Handled = true;
+    }
+
+    private void ToggleFullScreen_Click(object sender, RoutedEventArgs e) => ToggleFullScreen();
+
+    private void ToggleFullScreen()
+    {
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
+        var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
+        appWindow.SetPresenter(appWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen
+            ? AppWindowPresenterKind.Overlapped
+            : AppWindowPresenterKind.FullScreen);
     }
 
     private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
@@ -78,7 +114,7 @@ public sealed partial class MainWindow : Window
                 Installed: preferences.FavoritesOnly ? null : preferences.InstalledOnly ? true : null,
                 FavoritesOnly: preferences.FavoritesOnly,
                 PlatformId: preferences.PlatformId,
-                Genre: preferences.Genre,
+                Жанр: preferences.Жанр,
                 Sort: Enum.TryParse<GameSort>(preferences.Sort, out var sort) && Enum.IsDefined(typeof(GameSort), sort)
                     ? sort
                     : GameSort.Title);
@@ -103,7 +139,7 @@ public sealed partial class MainWindow : Window
             System.Diagnostics.Debug.WriteLine($"Could not load GameHub preferences: {ex.Message}");
         }
 
-        try { await RefreshGenreFilterAsync(); }
+        try { await RefreshЖанрFilterAsync(); }
         catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Could not initialize genre filters: {ex.Message}"); }
         _isReady = true;
         await RefreshLibraryAsync();
@@ -121,7 +157,7 @@ public sealed partial class MainWindow : Window
                 View: view,
                 Sort: sort,
                 PlatformId: platform,
-                Genre: _query.Genre,
+                Жанр: _query.Жанр,
                 Search: SearchBox.Text,
                 InstalledOnly: _query.Installed == true,
                 FavoritesOnly: _query.FavoritesOnly,
@@ -138,7 +174,8 @@ public sealed partial class MainWindow : Window
         try
         {
             var games = await _libraryService.GetGamesAsync(_query);
-            await RefreshGenreFilterAsync();
+            await RefreshЖанрFilterAsync();
+            await EnsureSteamCoversAsync(games);
             var rows = games.Select(game => new GamePresentation(game)).ToArray();
             GamesGrid.ItemsSource = rows;
             GamesList.ItemsSource = rows;
@@ -149,14 +186,14 @@ public sealed partial class MainWindow : Window
             GamesList.Visibility = games.Count == 0 || ViewSelector.SelectedIndex != 1 ? Visibility.Collapsed : Visibility.Visible;
             GamesCompact.Visibility = games.Count == 0 || ViewSelector.SelectedIndex != 2 ? Visibility.Collapsed : Visibility.Visible;
 
-            var total = games.Sum(g => g.TotalPlaytimeSeconds);
+            var total = games.Sum(g => g.TotalИгратьtimeSeconds);
             var installed = games.Count(g => g.IsInstalled);
             var favorites = games.Count(g => g.IsFavorite);
             LibrarySummary.Text = $"{installed} installed  ·  {favorites} favorites  ·  {FormatDuration(total)} tracked";
             EmptyTitle.Text = string.IsNullOrWhiteSpace(_query.Search) && !_query.FavoritesOnly && _query.Installed is null
                 ? "Your library is empty" : "No games found";
-            EmptyDescription.Text = EmptyTitle.Text == "Your library is empty"
-                ? "Add a game manually or scan supported launchers to get started."
+            EmptyОписание.Text = EmptyTitle.Text == "Your library is empty"
+                ? "Добавление игры manually or scan supported launchers to get started."
                 : "Try changing the search or clearing one of the filters.";
         }
         catch (Exception ex)
@@ -165,14 +202,67 @@ public sealed partial class MainWindow : Window
         }
     }
 
+
+    private static readonly HttpClient CoverHttpClient = new() { Timeout = TimeSpan.FromSeconds(8) };
+
+    private async Task EnsureSteamCoversAsync(IReadOnlyList<Game> games)
+    {
+        var coverDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GameHub", "covers");
+        try { Directory.СоздатьDirectory(coverDirectory); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Could not create cover cache: {ex.Message}"); return; }
+
+        var missing = games.Where(game => game.PlatformId.Equals("steam", StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(game.PlatformGameId)
+            && uint.TryParse(game.PlatformGameId, out _)
+            && (string.IsNullOrWhiteSpace(game.CoverPath) || !File.Exists(game.CoverPath)))
+            .Take(24).ToArray();
+
+        await Task.WhenAll(missing.Select(async game =>
+        {
+            var destination = Path.Combine(coverDirectory, $"{game.PlatformGameId}.jpg");
+            try
+            {
+                if (!File.Exists(destination))
+                {
+                    var urls = new[]
+                    {
+                        $"https://cdn.akamai.steamstatic.com/steam/apps/{game.PlatformGameId}/library_600x900.jpg",
+                        $"https://cdn.akamai.steamstatic.com/steam/apps/{game.PlatformGameId}/header.jpg"
+                    };
+                    var saved = false;
+                    foreach (var url in urls)
+                    {
+                        using var response = await CoverHttpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+                        if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true)
+                            continue;
+                        if (response.Content.Headers.ContentLength is > 20_000_000) continue;
+                        var bytes = await response.Content.ReadAsByteArrayAsync();
+                        if (bytes.Length == 0 || bytes.Length > 20_000_000) continue;
+                        await File.WriteAllBytesAsync(destination, bytes);
+                        saved = true;
+                        break;
+                    }
+                    if (!saved) return;
+                }
+                game.SetCover(destination);
+                await _repository.UpdateAsync(game);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Could not download Steam cover for {game.Title}: {ex.Message}");
+                try { if (File.Exists(destination) && new FileInfo(destination).Length == 0) File.Удалить(destination); } catch { }
+            }
+        }));
+    }
+
     private static string GetGameWord(int count) => count switch { 1 => "game", 2 or 3 or 4 => "games", _ => "games" };
 
     private static string FormatDuration(long seconds)
     {
         var duration = TimeSpan.FromSeconds(Math.Max(0, seconds));
         if (duration.TotalDays >= 1) return $"{(int)duration.TotalDays}d {duration.Hours}h";
-        if (duration.TotalHours >= 1) return $"{(int)duration.TotalHours}h {duration.Minutes}m";
-        return $"{duration.Minutes}m";
+        if (duration.TotalHours >= 1) return $"{(int)duration.TotalHours}h {duration.Минуты}m";
+        return $"{duration.Минуты}m";
     }
 
     private void SearchBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
@@ -212,36 +302,36 @@ public sealed partial class MainWindow : Window
         await RefreshLibraryAsync();
     }
 
-    private async Task RefreshGenreFilterAsync()
+    private async Task RefreshЖанрFilterAsync()
     {
-        var selected = _query.Genre;
+        var selected = _query.Жанр;
         var allGames = await _repository.GetAllAsync();
-        var genres = allGames.Select(game => game.Genre)
+        var genres = allGames.Select(game => game.Жанр)
             .Where(genre => !string.IsNullOrWhiteSpace(genre))
             .Select(genre => genre!.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(genre => genre, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
 
-        var matchingGenre = selected is null
+        var matchingЖанр = selected is null
             ? null
             : genres.FirstOrDefault(x => x.Equals(selected, StringComparison.OrdinalIgnoreCase));
-        if (selected is not null && matchingGenre is null)
-            _query = _query with { Genre = null };
+        if (selected is not null && matchingЖанр is null)
+            _query = _query with { Жанр = null };
 
-        _isUpdatingGenreFilter = true;
+        _isUpdatingЖанрFilter = true;
         try
         {
-            GenreFilter.ItemsSource = new[] { "All genres" }.Concat(genres).ToArray();
-            GenreFilter.SelectedItem = matchingGenre ?? "All genres";
+            ЖанрFilter.ItemsSource = new[] { "All genres" }.Concat(genres).ToArray();
+            ЖанрFilter.SelectedItem = matchingЖанр ?? "All genres";
         }
-        finally { _isUpdatingGenreFilter = false; }
+        finally { _isUpdatingЖанрFilter = false; }
     }
 
-    private async void GenreFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void ЖанрFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_isReady || _isUpdatingGenreFilter || GenreFilter.SelectedItem is not string selected) return;
-        _query = _query with { Genre = selected == "All genres" ? null : selected };
+        if (!_isReady || _isUpdatingЖанрFilter || ЖанрFilter.SelectedItem is not string selected) return;
+        _query = _query with { Жанр = selected == "All genres" ? null : selected };
         await SavePreferencesAsync();
         await RefreshLibraryAsync();
     }
@@ -279,7 +369,7 @@ public sealed partial class MainWindow : Window
         var unavailable = new List<string>();
         var failures = new List<string>();
         ScanLaunchersButton.IsEnabled = false;
-        ScanLaunchersButton.Content = "Scanning…";
+        ScanLaunchersButton.Content = "Поиск…";
         try
         {
             foreach (var integration in _integrations)
@@ -289,52 +379,52 @@ public sealed partial class MainWindow : Window
                     var detection = await integration.DetectInstallationAsync();
                     if (!detection.IsInstalled)
                     {
-                        unavailable.Add(integration.DisplayName);
+                        unavailable.Добавить(integration.DisplayName);
                         continue;
                     }
 
                     await foreach (var discovered in integration.ScanGamesAsync())
                     {
                         scanned++;
-                        if (await _libraryService.AddDiscoveredGameAsync(discovered)) added++;
+                        if (await _libraryService.ДобавитьDiscoveredGameAsync(discovered)) added++;
                     }
                 }
-                catch (OperationCanceledException) { throw; }
+                catch (OperationОтменаedException) { throw; }
                 catch (Exception ex)
                 {
-                    failures.Add($"{integration.DisplayName}: {ex.Message}");
+                    failures.Добавить($"{integration.DisplayName}: {ex.Message}");
                 }
             }
 
             await RefreshLibraryAsync();
-            var detail = $"Scanned {scanned} entries. Added {added} new games.";
+            var detail = $"Scanned {scanned} entries. Добавитьed {added} new games.";
             if (unavailable.Count > 0) detail += $"\nNot detected: {string.Join(", ", unavailable)}.";
             if (failures.Count > 0) detail += $"\n\nSome integrations failed:\n{string.Join("\n", failures)}";
             await ShowMessageAsync(failures.Count > 0 ? "Scan completed with warnings" : "Scan complete", detail);
         }
-        catch (OperationCanceledException)
+        catch (OperationОтменаedException)
         {
             await ShowMessageAsync("Scan cancelled", "The platform scan was cancelled.");
         }
         finally
         {
             ScanLaunchersButton.IsEnabled = true;
-            ScanLaunchersButton.Content = "Scan launchers";
+            ScanLaunchersButton.Content = "Найти игры";
         }
     }
 
-    private async void AddGame_Click(object sender, RoutedEventArgs e)
+    private async void ДобавитьGame_Click(object sender, RoutedEventArgs e)
     {
-        var titleBox = new TextBox { PlaceholderText = "Game title" };
-        var pathBox = new TextBox { PlaceholderText = "Full path to game executable (.exe)" };
-        var browseButton = new Button { Content = "Browse for executable", HorizontalAlignment = HorizontalAlignment.Left };
+        var titleBox = new TextBox { PlaceholderText = "Название игры" };
+        var pathBox = new TextBox { PlaceholderText = "Путь к исполняемому файлу (.exe)" };
+        var browseButton = new Button { Content = "Выбрать файл игры", HorizontalAlignment = HorizontalAlignment.Left };
         browseButton.Click += async (_, _) =>
         {
             try
             {
                 var picker = new FileOpenPicker();
                 picker.SuggestedStartLocation = PickerLocationId.ComputerFolder;
-                picker.FileTypeFilter.Add(".exe");
+                picker.FileTypeFilter.Добавить(".exe");
                 WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
                 var file = await picker.PickSingleFileAsync();
                 if (file is null) return;
@@ -349,10 +439,10 @@ public sealed partial class MainWindow : Window
         var panel = new StackPanel { Spacing = 10, Children = { titleBox, pathBox, browseButton } };
         var dialog = new ContentDialog
         {
-            Title = "Add a game",
+            Title = "Добавление игры",
             Content = panel,
-            PrimaryButtonText = "Add",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = "Добавить",
+            ЗакрытьButtonText = "Отмена",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot
         };
@@ -375,7 +465,7 @@ public sealed partial class MainWindow : Window
 
             var game = new Game(titleBox.Text, path, path is null ? null : Path.GetDirectoryName(path));
             game.SetInstallation(game.InstallDirectory, path is not null);
-            await _repository.AddAsync(game);
+            await _repository.ДобавитьAsync(game);
             await RefreshLibraryAsync();
         }
         catch (Exception ex)
@@ -392,7 +482,7 @@ public sealed partial class MainWindow : Window
         PageTitle.Text = tag;
         PageSubtitle.Text = tag switch
         {
-            "Library" => "Your games, gathered in one place.",
+            "Library" => "Все ваши игры в одном месте.",
             "Collections" => "Organize your games into personal groups.",
             "Statistics" => "Your recorded playtime and library breakdown.",
             "Discover" => "Suggestions based on the games you already enjoy.",
@@ -409,7 +499,7 @@ public sealed partial class MainWindow : Window
         StatisticsPanel.Visibility = isStatistics ? Visibility.Visible : Visibility.Collapsed;
         NewsPanel.Visibility = isNews ? Visibility.Visible : Visibility.Collapsed;
         DiscoverPanel.Visibility = isDiscover ? Visibility.Visible : Visibility.Collapsed;
-        SettingsPanel.Visibility = Visibility.Collapsed;
+        НастройкиPanel.Visibility = Visibility.Collapsed;
         if (isLibrary)
         {
             await RefreshLibraryAsync();
@@ -453,22 +543,22 @@ public sealed partial class MainWindow : Window
             GamesCompact.Visibility = Visibility.Collapsed;
             EmptyState.Visibility = Visibility.Visible;
             EmptyTitle.Text = $"{tag} is not available yet";
-            EmptyDescription.Text = "This section will be enabled when its data and workflows are implemented.";
+            EmptyОписание.Text = "Этот раздел пока не реализован.";
         }
     }
 
-    private void Settings_Click(object sender, RoutedEventArgs e)
+    private void Настройки_Click(object sender, RoutedEventArgs e)
     {
         GameDetailsPanel.Visibility = Visibility.Collapsed;
         SideNavigation.SelectedItem = null;
-        PageTitle.Text = "Settings";
-        PageSubtitle.Text = "Library preferences and local data management.";
+        PageTitle.Text = "Настройки";
+        PageSubtitle.Text = "Настройки библиотеки и управление локальными данными.";
         SetLibraryChrome(false);
         CollectionsPanel.Visibility = Visibility.Collapsed;
         StatisticsPanel.Visibility = Visibility.Collapsed;
         NewsPanel.Visibility = Visibility.Collapsed;
         DiscoverPanel.Visibility = Visibility.Collapsed;
-        SettingsPanel.Visibility = Visibility.Visible;
+        НастройкиPanel.Visibility = Visibility.Visible;
         GamesGrid.Visibility = Visibility.Collapsed;
         GamesList.Visibility = Visibility.Collapsed;
         GamesCompact.Visibility = Visibility.Collapsed;
@@ -512,7 +602,7 @@ public sealed partial class MainWindow : Window
             SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
             SuggestedFileName = $"GameHub-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}"
         };
-        picker.FileTypeChoices.Add("ZIP archive", new List<string> { ".zip" });
+        picker.FileTypeChoices.Добавить("ZIP archive", new List<string> { ".zip" });
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
         var file = await picker.PickSaveFileAsync();
         if (file is null) return;
@@ -535,7 +625,7 @@ public sealed partial class MainWindow : Window
             SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
             SuggestedFileName = $"GameHub-library-{DateTime.Now:yyyyMMdd-HHmmss}"
         };
-        picker.FileTypeChoices.Add("Comma-separated values", new List<string> { ".csv" });
+        picker.FileTypeChoices.Добавить("Comma-separated values", new List<string> { ".csv" });
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
         var file = await picker.PickSaveFileAsync();
         if (file is null) return;
@@ -551,14 +641,14 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async void CreateBackup_Click(object sender, RoutedEventArgs e)
+    private async void СоздатьBackup_Click(object sender, RoutedEventArgs e)
     {
         var picker = new FileSavePicker
         {
             SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
             SuggestedFileName = $"GameHub-backup-{DateTime.Now:yyyyMMdd-HHmmss}"
         };
-        picker.FileTypeChoices.Add("SQLite database", new List<string> { ".db" });
+        picker.FileTypeChoices.Добавить("SQLite database", new List<string> { ".db" });
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
 
         var file = await picker.PickSaveFileAsync();
@@ -566,7 +656,7 @@ public sealed partial class MainWindow : Window
 
         try
         {
-            await _backupService.CreateBackupAsync(file.Path);
+            await _backupService.СоздатьBackupAsync(file.Path);
             await ShowMessageAsync("Backup created", $"Your GameHub database was backed up to:\n{file.Path}");
         }
         catch (Exception ex)
@@ -575,33 +665,33 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async void RestoreBackup_Click(object sender, RoutedEventArgs e)
+    private async void ВосстановитьBackup_Click(object sender, RoutedEventArgs e)
     {
         var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
-        picker.FileTypeFilter.Add(".db");
+        picker.FileTypeFilter.Добавить(".db");
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
         var file = await picker.PickSingleFileAsync();
         if (file is null) return;
 
         var confirmation = new ContentDialog
         {
-            Title = "Restore this backup?",
-            Content = "The current library will be replaced by the selected backup. GameHub will create an automatic safety copy first.",
-            PrimaryButtonText = "Restore",
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Close,
+            Title = "Восстановить эту копию?",
+            Content = "Текущая библиотека будет заменена выбранной копией. Сначала GameHub создаст резервную копию.",
+            PrimaryButtonText = "Восстановить",
+            ЗакрытьButtonText = "Отмена",
+            DefaultButton = ContentDialogButton.Закрыть,
             XamlRoot = Content.XamlRoot
         };
         if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
 
         try
         {
-            var safetyBackup = await _backupService.RestoreBackupAsync(file.Path);
+            var safetyBackup = await _backupService.ВосстановитьBackupAsync(file.Path);
             await ShowMessageAsync("Database restored", $"The selected backup has been restored. Your previous database was saved here:\n{safetyBackup}");
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Restore failed", ex.Message);
+            await ShowMessageAsync("Восстановить failed", ex.Message);
         }
     }
 
@@ -641,21 +731,21 @@ public sealed partial class MainWindow : Window
         StatisticsPanel.Visibility = Visibility.Collapsed;
         NewsPanel.Visibility = Visibility.Collapsed;
         DiscoverPanel.Visibility = Visibility.Collapsed;
-        SettingsPanel.Visibility = Visibility.Collapsed;
+        НастройкиPanel.Visibility = Visibility.Collapsed;
 
-        PageTitle.Text = "Game details";
+        PageTitle.Text = "Об игре";
         PageSubtitle.Text = $"{game.Title}  ·  {FormatPlatformName(game.PlatformId)}  ·  {(game.IsInstalled ? "Installed" : "Not installed")}";
         GameDetailsPanel.Visibility = Visibility.Visible;
         GameDetailsPanel.Children.Clear();
 
         var page = new StackPanel { Spacing = 18, MaxWidth = 1120, HorizontalAlignment = HorizontalAlignment.Stretch };
         var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var backButton = new Button { Content = "←  Back", Padding = new Thickness(14, 8, 14, 8) };
+        var backButton = new Button { Content = "←  Назад", Padding = new Thickness(14, 8, 14, 8) };
         backButton.Click += async (_, _) => await ReturnFromGameDetailsAsync();
-        toolbar.Children.Add(backButton);
-        toolbar.Children.Add(new Border { Width = 1, Height = 26, Background = GetThemeBrush("GameHubBorderBrush"), Margin = new Thickness(6, 0, 6, 0) });
+        toolbar.Children.Добавить(backButton);
+        toolbar.Children.Добавить(new Border { Width = 1, Height = 26, Background = GetThemeBrush("GameHubBorderBrush"), Margin = new Thickness(6, 0, 6, 0) });
 
-        var editButton = new Button { Content = "Edit details…", Padding = new Thickness(14, 8, 14, 8) };
+        var editButton = new Button { Content = "Изменить…", Padding = new Thickness(14, 8, 14, 8) };
         editButton.Click += async (_, _) =>
         {
             await ShowGameEditorAsync(game);
@@ -666,11 +756,11 @@ public sealed partial class MainWindow : Window
             }
             await ShowGameDetailsAsync(game);
         };
-        toolbar.Children.Add(editButton);
+        toolbar.Children.Добавить(editButton);
 
         var favoriteButton = new Button
         {
-            Content = game.IsFavorite ? "Remove favorite" : "Add to favorites",
+            Content = game.IsFavorite ? "Remove favorite" : "Добавить to favorites",
             Padding = new Thickness(14, 8, 14, 8)
         };
         favoriteButton.Click += async (_, _) =>
@@ -679,34 +769,34 @@ public sealed partial class MainWindow : Window
             await _repository.UpdateAsync(game);
             await ShowGameDetailsAsync(game);
         };
-        toolbar.Children.Add(favoriteButton);
+        toolbar.Children.Добавить(favoriteButton);
 
         if (canLaunch)
         {
             var playButton = new Button
             {
-                Content = "Play",
+                Content = "Играть",
                 Padding = new Thickness(18, 8, 18, 8),
                 Background = GetThemeBrush("GameHubAccentBrush"),
                 Foreground = GetThemeBrush("GameHubAccentForegroundBrush"),
                 BorderThickness = new Thickness(0)
             };
             playButton.Click += async (_, _) => await LaunchGameFromDetailsAsync(game, executableAvailable, launchUri);
-            toolbar.Children.Add(playButton);
+            toolbar.Children.Добавить(playButton);
         }
-        page.Children.Add(toolbar);
+        page.Children.Добавить(toolbar);
 
         var hero = new Grid { ColumnSpacing = 24, Background = GetThemeBrush("GameHubPanelBrush") };
-        hero.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
-        hero.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        hero.ColumnDefinitions.Добавить(new ColumnDefinition { Width = new GridLength(220) });
+        hero.ColumnDefinitions.Добавить(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var cover = new Image { Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill };
         if (!string.IsNullOrWhiteSpace(game.CoverPath) && File.Exists(game.CoverPath))
         {
-            try { cover.Source = new BitmapImage(new Uri(Game.CoverPath)); }
+            try { cover.Source = new BitmapImage(new Uri(game.CoverPath)); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Could not load game cover: {ex.Message}"); }
         }
         var coverVisual = new Grid();
-        coverVisual.Children.Add(new FontIcon
+        coverVisual.Children.Добавить(new FontIcon
         {
             Glyph = "\uE7FC",
             FontSize = 38,
@@ -714,7 +804,7 @@ public sealed partial class MainWindow : Window
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
         });
-        coverVisual.Children.Add(cover);
+        coverVisual.Children.Добавить(cover);
         var coverBorder = new Border
         {
             Width = 220,
@@ -723,32 +813,32 @@ public sealed partial class MainWindow : Window
             Background = GetThemeBrush("GameHubCoverBrush"),
             Child = coverVisual
         };
-        hero.Children.Add(coverBorder);
+        hero.Children.Добавить(coverBorder);
 
         var heroInfo = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 12 };
-        heroInfo.Children.Add(DetailText(game.Title, 30, true, "GameHubTextBrush"));
-        heroInfo.Children.Add(DetailText(game.Developer ?? "Developer not specified", 14, false, "GameHubSecondaryTextBrush"));
+        heroInfo.Children.Добавить(DetailText(game.Title, 30, true, "GameHubTextBrush"));
+        heroInfo.Children.Добавить(DetailText(game.Разработчик ?? "Разработчик not specified", 14, false, "GameHubSecondaryTextBrush"));
         var statusLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        statusLine.Children.Add(DetailPill(FormatPlatformName(game.PlatformId)));
-        statusLine.Children.Add(DetailPill(game.IsInstalled ? "Installed" : "Not installed"));
-        if (game.IsFavorite) statusLine.Children.Add(DetailPill("Favorite"));
-        heroInfo.Children.Add(statusLine);
-        heroInfo.Children.Add(DetailText(game.Description ?? "No description has been added yet.", 13, false, "GameHubSecondaryTextBrush"));
+        statusLine.Children.Добавить(DetailPill(FormatPlatformName(game.PlatformId)));
+        statusLine.Children.Добавить(DetailPill(game.IsInstalled ? "Installed" : "Not installed"));
+        if (game.IsFavorite) statusLine.Children.Добавить(DetailPill("Favorite"));
+        heroInfo.Children.Добавить(statusLine);
+        heroInfo.Children.Добавить(DetailText(game.Описание ?? "No description has been added yet.", 13, false, "GameHubSecondaryTextBrush"));
         var stats = new Grid { ColumnSpacing = 14, Margin = new Thickness(0, 8, 0, 0) };
-        for (var i = 0; i < 3; i++) stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        stats.Children.Add(DetailMetric("PLAYTIME", FormatDuration(game.TotalPlaytimeSeconds)));
+        for (var i = 0; i < 3; i++) stats.ColumnDefinitions.Добавить(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        stats.Children.Добавить(DetailMetric("PLAYTIME", FormatDuration(game.TotalИгратьtimeSeconds)));
         var ratingLabel = game.UserRating is { } rating ? $"{rating}/10" : "Not rated";
         var ratingMetric = DetailMetric("YOUR RATING", ratingLabel);
         Grid.SetColumn(ratingMetric, 1);
-        stats.Children.Add(ratingMetric);
-        var lastPlayed = game.LastPlayedAtUtc is { } last ? last.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) : "Never";
-        var recentMetric = DetailMetric("LAST PLAYED", lastPlayed);
+        stats.Children.Добавить(ratingMetric);
+        var lastИгратьed = game.LastИгратьedAtUtc is { } last ? last.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) : "Never";
+        var recentMetric = DetailMetric("LAST PLAYED", lastИгратьed);
         Grid.SetColumn(recentMetric, 2);
-        stats.Children.Add(recentMetric);
-        heroInfo.Children.Add(stats);
+        stats.Children.Добавить(recentMetric);
+        heroInfo.Children.Добавить(stats);
         Grid.SetColumn(heroInfo, 1);
-        hero.Children.Add(heroInfo);
-        page.Children.Add(new Border
+        hero.Children.Добавить(heroInfo);
+        page.Children.Добавить(new Border
         {
             CornerRadius = new CornerRadius(10),
             BorderBrush = GetThemeBrush("GameHubBorderBrush"),
@@ -758,35 +848,35 @@ public sealed partial class MainWindow : Window
         });
 
         var information = new Grid { ColumnSpacing = 18, RowSpacing = 18 };
-        information.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        information.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        information.ColumnDefinitions.Добавить(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        information.ColumnDefinitions.Добавить(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var metadata = new StackPanel { Spacing = 10 };
-        metadata.Children.Add(DetailText("Game information", 17, true, "GameHubTextBrush"));
-        AddDetailValue(metadata, "Developer", game.Developer);
-        AddDetailValue(metadata, "Publisher", game.Publisher);
-        AddDetailValue(metadata, "Genre", game.Genre);
-        AddDetailValue(metadata, "Release date", game.ReleaseDate?.ToString("d", CultureInfo.CurrentCulture));
-        AddDetailValue(metadata, "Platform ID", game.PlatformId);
+        metadata.Children.Добавить(DetailText("Game information", 17, true, "GameHubTextBrush"));
+        ДобавитьDetailValue(metadata, "Разработчик", game.Разработчик);
+        ДобавитьDetailValue(metadata, "Издатель", game.Издатель);
+        ДобавитьDetailValue(metadata, "Жанр", game.Жанр);
+        ДобавитьDetailValue(metadata, "Release date", game.ReleaseDate?.ToString("d", CultureInfo.CurrentCulture));
+        ДобавитьDetailValue(metadata, "Platform ID", game.PlatformId);
         var metadataCard = DetailCard(metadata);
-        information.Children.Add(metadataCard);
+        information.Children.Добавить(metadataCard);
 
         var installation = new StackPanel { Spacing = 10 };
-        installation.Children.Add(DetailText("Installation and launch", 17, true, "GameHubTextBrush"));
-        AddDetailValue(installation, "Installation folder", game.InstallDirectory);
-        AddDetailValue(installation, "Executable", game.ExecutablePath);
-        AddDetailValue(installation, "Working directory", game.WorkingDirectory);
-        AddDetailValue(installation, "Launch arguments", game.LaunchArguments);
+        installation.Children.Добавить(DetailText("Installation and launch", 17, true, "GameHubTextBrush"));
+        ДобавитьDetailValue(installation, "Installation folder", game.InstallDirectory);
+        ДобавитьDetailValue(installation, "Executable", game.ExecutablePath);
+        ДобавитьDetailValue(installation, "Рабочая папка", game.WorkingDirectory);
+        ДобавитьDetailValue(installation, "Параметры запуска", game.LaunchArguments);
         var installationCard = DetailCard(installation);
         Grid.SetColumn(installationCard, 1);
-        information.Children.Add(installationCard);
-        page.Children.Add(information);
+        information.Children.Добавить(installationCard);
+        page.Children.Добавить(information);
 
-        if (string.IsNullOrWhiteSpace(game.Description))
+        if (string.IsNullOrWhiteSpace(game.Описание))
         {
-            page.Children.Add(DetailText("Add a description, release date, publisher, or other metadata using Edit details.", 12, false, "GameHubMutedBrush"));
+            page.Children.Добавить(DetailText("Добавить a description, release date, publisher, or other metadata using Edit details.", 12, false, "GameHubMutedBrush"));
         }
 
-        GameDetailsPanel.Children.Add(new ScrollViewer
+        GameDetailsPanel.Children.Добавить(new ScrollViewer
         {
             Content = page,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -815,7 +905,7 @@ public sealed partial class MainWindow : Window
             }
             else
             {
-                await ShowMessageAsync("Launch requested", $"The platform client received the launch request for {game.Title}. Playtime tracking is not available for URI-based launches yet.");
+                await ShowMessageAsync("Launch requested", $"The platform client received the launch request for {game.Title}. Игратьtime tracking is not available for URI-based launches yet.");
             }
         }
         catch (Exception ex)
@@ -840,7 +930,7 @@ public sealed partial class MainWindow : Window
         StatisticsPanel.Visibility = isStatistics ? Visibility.Visible : Visibility.Collapsed;
         NewsPanel.Visibility = isNews ? Visibility.Visible : Visibility.Collapsed;
         DiscoverPanel.Visibility = isDiscover ? Visibility.Visible : Visibility.Collapsed;
-        SettingsPanel.Visibility = Visibility.Collapsed;
+        НастройкиPanel.Visibility = Visibility.Collapsed;
         EmptyState.Visibility = Visibility.Collapsed;
         GamesGrid.Visibility = Visibility.Collapsed;
         GamesList.Visibility = Visibility.Collapsed;
@@ -875,8 +965,8 @@ public sealed partial class MainWindow : Window
     private Border DetailMetric(string label, string value)
     {
         var content = new StackPanel { Spacing = 4 };
-        content.Children.Add(DetailText(label, 10, true, "GameHubMutedBrush"));
-        content.Children.Add(DetailText(value, 16, true, "GameHubTextBrush"));
+        content.Children.Добавить(DetailText(label, 10, true, "GameHubMutedBrush"));
+        content.Children.Добавить(DetailText(value, 16, true, "GameHubTextBrush"));
         return new Border
         {
             Background = GetThemeBrush("GameHubCardBrush"),
@@ -898,13 +988,13 @@ public sealed partial class MainWindow : Window
         Child = content
     };
 
-    private void AddDetailValue(Panel panel, string label, string? value)
+    private void ДобавитьDetailValue(Panel panel, string label, string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return;
         var group = new StackPanel { Spacing = 3 };
-        group.Children.Add(DetailText(label, 10, true, "GameHubMutedBrush"));
-        group.Children.Add(DetailText(value, 12, false, "GameHubSecondaryTextBrush"));
-        panel.Children.Add(group);
+        group.Children.Добавить(DetailText(label, 10, true, "GameHubMutedBrush"));
+        group.Children.Добавить(DetailText(value, 12, false, "GameHubSecondaryTextBrush"));
+        panel.Children.Добавить(group);
     }
 
     private async Task ShowGameEditorAsync(Game game)
@@ -930,7 +1020,7 @@ public sealed partial class MainWindow : Window
         };
         var chooseCoverButton = new Button
         {
-            Content = "Choose cover image…",
+            Content = "Выбрать обложку…",
             HorizontalAlignment = HorizontalAlignment.Left
         };
         chooseCoverButton.Click += async (_, _) =>
@@ -939,10 +1029,10 @@ public sealed partial class MainWindow : Window
             {
                 var picker = new FileOpenPicker();
                 picker.SuggestedStartLocation = PickerLocationId.PicturesLibrary;
-                picker.FileTypeFilter.Add(".png");
-                picker.FileTypeFilter.Add(".jpg");
-                picker.FileTypeFilter.Add(".jpeg");
-                picker.FileTypeFilter.Add(".webp");
+                picker.FileTypeFilter.Добавить(".png");
+                picker.FileTypeFilter.Добавить(".jpg");
+                picker.FileTypeFilter.Добавить(".jpeg");
+                picker.FileTypeFilter.Добавить(".webp");
                 WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
                 var file = await picker.PickSingleFileAsync();
                 if (file is null) return;
@@ -956,7 +1046,7 @@ public sealed partial class MainWindow : Window
                 var coverDirectory = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "GameHub", "covers");
-                Directory.CreateDirectory(coverDirectory);
+                Directory.СоздатьDirectory(coverDirectory);
                 var destination = Path.Combine(coverDirectory, $"{game.Id:N}{extension}");
                 File.Copy(file.Path, destination, overwrite: true);
                 game.SetCover(destination);
@@ -969,12 +1059,12 @@ public sealed partial class MainWindow : Window
                 coverStatus.Text = $"Could not set cover: {ex.Message}";
             }
         };
-        details.Children.Add(chooseCoverButton);
+        details.Children.Добавить(chooseCoverButton);
         if (!string.IsNullOrWhiteSpace(game.CoverPath))
         {
             var clearCoverButton = new Button
             {
-                Content = "Remove custom cover",
+                Content = "Убрать обложку",
                 HorizontalAlignment = HorizontalAlignment.Left
             };
             clearCoverButton.Click += async (_, _) =>
@@ -984,37 +1074,37 @@ public sealed partial class MainWindow : Window
                     game.SetCover(null);
                     await _repository.UpdateAsync(game);
                     detailsChanged = true;
-                    coverStatus.Text = "Custom cover removed.";
+                    coverStatus.Text = "Обложка удалена.";
                 }
                 catch (Exception ex)
                 {
                     coverStatus.Text = $"Could not remove cover: {ex.Message}";
                 }
             };
-            details.Children.Add(clearCoverButton);
+            details.Children.Добавить(clearCoverButton);
         }
-        details.Children.Add(coverStatus);
+        details.Children.Добавить(coverStatus);
 
-        var titleBox = new TextBox { Header = "Game title", Text = game.Title, PlaceholderText = "Game title" };
-        var ratingSelector = new ComboBox { Header = "Your rating", MinWidth = 180 };
-        ratingSelector.Items.Add("Not rated");
-        for (var rating = 0; rating <= 10; rating++) ratingSelector.Items.Add($"{rating} / 10");
+        var titleBox = new TextBox { Header = "Название игры", Text = game.Title, PlaceholderText = "Название игры" };
+        var ratingSelector = new ComboBox { Header = "Ваша оценка", MinWidth = 180 };
+        ratingSelector.Items.Добавить("Not rated");
+        for (var rating = 0; rating <= 10; rating++) ratingSelector.Items.Добавить($"{rating} / 10");
         ratingSelector.SelectedIndex = (game.UserRating ?? -1) + 1;
-        var developerBox = new TextBox { Header = "Developer", Text = game.Developer ?? string.Empty, PlaceholderText = "Developer name" };
-        var publisherBox = new TextBox { Header = "Publisher", Text = game.Publisher ?? string.Empty, PlaceholderText = "Publisher name" };
-        var genreBox = new TextBox { Header = "Genre", Text = game.Genre ?? string.Empty, PlaceholderText = "Game genre" };
+        var developerBox = new TextBox { Header = "Разработчик", Text = game.Разработчик ?? string.Empty, PlaceholderText = "Разработчик name" };
+        var publisherBox = new TextBox { Header = "Издатель", Text = game.Издатель ?? string.Empty, PlaceholderText = "Издатель name" };
+        var genreBox = new TextBox { Header = "Жанр", Text = game.Жанр ?? string.Empty, PlaceholderText = "Жанр игры" };
         var descriptionBox = new TextBox
         {
-            Header = "Description",
-            Text = game.Description ?? string.Empty,
-            PlaceholderText = "Short description",
+            Header = "Описание",
+            Text = game.Описание ?? string.Empty,
+            PlaceholderText = "Краткое описание",
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             MinHeight = 76
         };
-        var executableBox = new TextBox { Header = "Executable path", Text = game.ExecutablePath ?? string.Empty, PlaceholderText = "Path to .exe (optional)" };
-        var workingDirectoryBox = new TextBox { Header = "Working directory", Text = game.WorkingDirectory ?? string.Empty, PlaceholderText = "Defaults to the installation folder" };
-        var launchArgumentsBox = new TextBox { Header = "Launch arguments", Text = game.LaunchArguments ?? string.Empty, PlaceholderText = "Optional arguments" };
+        var executableBox = new TextBox { Header = "Путь к EXE", Text = game.ExecutablePath ?? string.Empty, PlaceholderText = "Путь к .exe (необязательно)" };
+        var workingDirectoryBox = new TextBox { Header = "Рабочая папка", Text = game.WorkingDirectory ?? string.Empty, PlaceholderText = "По умолчанию — папка установки" };
+        var launchArgumentsBox = new TextBox { Header = "Параметры запуска", Text = game.LaunchArguments ?? string.Empty, PlaceholderText = "Необязательные параметры" };
         var metadataStatus = new TextBlock
         {
             Foreground = GetThemeBrush("GameHubMutedBrush"),
@@ -1023,7 +1113,7 @@ public sealed partial class MainWindow : Window
         };
         var saveMetadataButton = new Button
         {
-            Content = "Save game details",
+            Content = "Сохранить изменения",
             HorizontalAlignment = HorizontalAlignment.Left
         };
         saveMetadataButton.Click += async (_, _) =>
@@ -1045,24 +1135,24 @@ public sealed partial class MainWindow : Window
                     game.SetInstallation(game.InstallDirectory ?? Path.GetDirectoryName(executablePath), true);
                 await _repository.UpdateAsync(game);
                 detailsChanged = true;
-                metadataStatus.Text = "Game details saved.";
+                metadataStatus.Text = "Об игре saved.";
             }
             catch (Exception ex)
             {
                 metadataStatus.Text = $"Could not save details: {ex.Message}";
             }
         };
-        details.Children.Add(titleBox);
-        details.Children.Add(developerBox);
-        details.Children.Add(publisherBox);
-        details.Children.Add(genreBox);
-        details.Children.Add(ratingSelector);
-        details.Children.Add(descriptionBox);
-        details.Children.Add(executableBox);
-        details.Children.Add(workingDirectoryBox);
-        details.Children.Add(launchArgumentsBox);
-        details.Children.Add(saveMetadataButton);
-        details.Children.Add(metadataStatus);
+        details.Children.Добавить(titleBox);
+        details.Children.Добавить(developerBox);
+        details.Children.Добавить(publisherBox);
+        details.Children.Добавить(genreBox);
+        details.Children.Добавить(ratingSelector);
+        details.Children.Добавить(descriptionBox);
+        details.Children.Добавить(executableBox);
+        details.Children.Добавить(workingDirectoryBox);
+        details.Children.Добавить(launchArgumentsBox);
+        details.Children.Добавить(saveMetadataButton);
+        details.Children.Добавить(metadataStatus);
 
         var availableCollections = await _collectionService.GetCollectionsAsync();
         if (availableCollections.Count > 0)
@@ -1075,27 +1165,27 @@ public sealed partial class MainWindow : Window
                 MinWidth = 240
             };
             var collectionStatus = new TextBlock { Foreground = GetThemeBrush("GameHubMutedBrush"), FontSize = 11, TextWrapping = TextWrapping.Wrap };
-            var addToCollectionButton = new Button { Content = "Add to collection", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
-            addToCollectionButton.Click += async (_, _) => await AddGameToCollectionAsync(game, collectionSelector, collectionStatus);
-            details.Children.Add(collectionSelector);
-            details.Children.Add(addToCollectionButton);
-            details.Children.Add(collectionStatus);
+            var addToCollectionButton = new Button { Content = "Добавить to collection", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
+            addToCollectionButton.Click += async (_, _) => await ДобавитьGameToCollectionAsync(game, collectionSelector, collectionStatus);
+            details.Children.Добавить(collectionSelector);
+            details.Children.Добавить(addToCollectionButton);
+            details.Children.Добавить(collectionStatus);
         }
         else
         {
-            details.Children.Add(new TextBlock { Text = "No collections yet. Create one from the Collections section.", Foreground = GetThemeBrush("GameHubMutedBrush"), FontSize = 11 });
+            details.Children.Добавить(new TextBlock { Text = "Коллекций пока нет. Создайте её в разделе «Коллекции».", Foreground = GetThemeBrush("GameHubMutedBrush"), FontSize = 11 });
         }
         if (PageTitle.Text == "Collections" && CollectionsList.SelectedItem is CollectionPresentation currentCollection)
         {
-            var removeFromCollectionButton = new Button { Content = "Remove from this collection", HorizontalAlignment = HorizontalAlignment.Left };
+            var removeFromCollectionButton = new Button { Content = "Убрать из этой коллекции", HorizontalAlignment = HorizontalAlignment.Left };
             removeFromCollectionButton.Click += async (_, _) => await RemoveGameFromCollectionAsync(game, currentCollection.Collection);
-            details.Children.Add(removeFromCollectionButton);
+            details.Children.Добавить(removeFromCollectionButton);
         }
-        details.Children.Add(new TextBlock { Text = game.PlatformId.ToUpperInvariant(), FontSize = 11, Foreground = GetThemeBrush("GameHubMutedBrush") });
-        details.Children.Add(new TextBlock { Text = game.IsInstalled ? "Installed" : "Not installed" });
-        details.Children.Add(new TextBlock { Text = $"Playtime: {FormatDuration(game.TotalPlaytimeSeconds)}" });
-        var correctionHoursBox = new TextBox { Header = "Add playtime · hours", Text = "1", Width = 150 };
-        var correctionMinutesBox = new TextBox { Header = "Minutes", Text = "0", Width = 150 };
+        details.Children.Добавить(new TextBlock { Text = game.PlatformId.ToUpperInvariant(), FontSize = 11, Foreground = GetThemeBrush("GameHubMutedBrush") });
+        details.Children.Добавить(new TextBlock { Text = game.IsInstalled ? "Installed" : "Not installed" });
+        details.Children.Добавить(new TextBlock { Text = $"Игратьtime: {FormatDuration(game.TotalИгратьtimeSeconds)}" });
+        var correctionHoursBox = new TextBox { Header = "Добавить playtime · hours", Text = "1", Width = 150 };
+        var correctionМинутыBox = new TextBox { Header = "Минуты", Text = "0", Width = 150 };
         var correctionStatus = new TextBlock
         {
             Foreground = GetThemeBrush("GameHubMutedBrush"),
@@ -1104,16 +1194,16 @@ public sealed partial class MainWindow : Window
         };
         var addManualTimeButton = new Button
         {
-            Content = "Add playtime manually",
+            Content = "Добавить playtime manually",
             HorizontalAlignment = HorizontalAlignment.Left
         };
         addManualTimeButton.Click += async (_, _) =>
         {
             if (!int.TryParse(correctionHoursBox.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var hours) ||
-                !int.TryParse(correctionMinutesBox.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var minutes) ||
+                !int.TryParse(correctionМинутыBox.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var minutes) ||
                 hours is < 0 or > 87600 || minutes is < 0 or > 59 || (hours == 0 && minutes == 0))
             {
-                correctionStatus.Text = "Enter a positive duration: 0–87,600 hours and 0–59 minutes.";
+                correctionStatus.Text = "Укажите длительность: от 0 до 87 600 часов и от 0 до 59 минут.";
                 return;
             }
 
@@ -1122,11 +1212,11 @@ public sealed partial class MainWindow : Window
             {
                 var seconds = checked((long)hours * 3600 + (long)minutes * 60);
                 var endedAt = DateTimeOffset.UtcNow;
-                await _playSessionService.AddManualCorrectionAsync(game.Id, endedAt.AddSeconds(-seconds), seconds);
+                await _playSessionService.ДобавитьManualCorrectionAsync(game.Id, endedAt.ДобавитьSeconds(-seconds), seconds);
                 detailsChanged = true;
-                correctionStatus.Text = $"Added {FormatDuration(seconds)} to this game's recorded playtime.";
+                correctionStatus.Text = $"Добавитьed {FormatDuration(seconds)} to this game's recorded playtime.";
                 correctionHoursBox.IsEnabled = false;
-                correctionMinutesBox.IsEnabled = false;
+                correctionМинутыBox.IsEnabled = false;
                 addManualTimeButton.IsEnabled = false;
             }
             catch (Exception ex)
@@ -1135,18 +1225,18 @@ public sealed partial class MainWindow : Window
                 correctionStatus.Text = $"Could not add playtime: {ex.Message}";
             }
         };
-        details.Children.Add(correctionHoursBox);
-        details.Children.Add(correctionMinutesBox);
-        details.Children.Add(addManualTimeButton);
-        details.Children.Add(correctionStatus);
-        if (game.LastPlayedAtUtc is not null) details.Children.Add(new TextBlock { Text = $"Last played: {game.LastPlayedAtUtc.Value.ToLocalTime():g}" });
-        if (!string.IsNullOrWhiteSpace(game.InstallDirectory)) details.Children.Add(new TextBlock { Text = game.InstallDirectory, TextWrapping = TextWrapping.Wrap, FontSize = 11 });
+        details.Children.Добавить(correctionHoursBox);
+        details.Children.Добавить(correctionМинутыBox);
+        details.Children.Добавить(addManualTimeButton);
+        details.Children.Добавить(correctionStatus);
+        if (game.LastИгратьedAtUtc is not null) details.Children.Добавить(new TextBlock { Text = $"Last played: {game.LastИгратьedAtUtc.Value.ToLocalTime():g}" });
+        if (!string.IsNullOrWhiteSpace(game.InstallDirectory)) details.Children.Добавить(new TextBlock { Text = game.InstallDirectory, TextWrapping = TextWrapping.Wrap, FontSize = 11 });
 
         var removeFromLibraryRequested = false;
         ContentDialog dialog = null!;
         var removeFromLibraryButton = new Button
         {
-            Content = "Remove from GameHub library…",
+            Content = "Удалить из библиотеки GameHub…",
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 10, 0, 0)
         };
@@ -1155,15 +1245,15 @@ public sealed partial class MainWindow : Window
             removeFromLibraryRequested = true;
             dialog.Hide();
         };
-        details.Children.Add(removeFromLibraryButton);
+        details.Children.Добавить(removeFromLibraryButton);
 
         dialog = new ContentDialog
         {
             Title = game.Title,
             Content = new ScrollViewer { Content = details, MaxHeight = 620, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-            PrimaryButtonText = game.IsFavorite ? "Remove favorite" : "Add to favorites",
-            SecondaryButtonText = canLaunch ? "Play" : null,
-            CloseButtonText = "Close",
+            PrimaryButtonText = game.IsFavorite ? "Remove favorite" : "Добавить to favorites",
+            SecondaryButtonText = canLaunch ? "Играть" : null,
+            ЗакрытьButtonText = "Закрыть",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot
         };
@@ -1173,23 +1263,23 @@ public sealed partial class MainWindow : Window
             var openSessions = await _sessionRepository.GetOpenSessionsAsync();
             if (openSessions.Any(session => session.GameId == game.Id))
             {
-                await ShowMessageAsync("Game is still running", "Close the game before removing it from GameHub so its active playtime session can be finalized.");
+                await ShowMessageAsync("Game is still running", "Закрыть the game before removing it from GameHub so its active playtime session can be finalized.");
                 return;
             }
 
             var confirmation = new ContentDialog
             {
                 Title = $"Remove {game.Title} from GameHub?",
-                Content = "This removes the library entry, recorded playtime history, and collection memberships. It does not uninstall the game or delete its files.",
-                PrimaryButtonText = "Remove from library",
-                CloseButtonText = "Cancel",
-                DefaultButton = ContentDialogButton.Close,
+                Content = "Будет удалена запись из библиотеки, история игрового времени и принадлежность к коллекциям. Игра и её файлы не будут удалены.",
+                PrimaryButtonText = "Удалить из библиотеки",
+                ЗакрытьButtonText = "Отмена",
+                DefaultButton = ContentDialogButton.Закрыть,
                 XamlRoot = Content.XamlRoot
             };
             if (await confirmation.ShowAsync() == ContentDialogResult.Primary)
             {
                 await _repository.RemoveAsync(game.Id);
-                TryDeleteManagedCover(game.CoverPath);
+                TryУдалитьManagedCover(game.CoverPath);
                 if (PageTitle.Text == "Collections") await RefreshCollectionsAsync();
                 else if (PageTitle.Text == "Statistics") await RefreshStatisticsAsync();
                 else if (PageTitle.Text == "Discover") await RefreshDiscoverAsync();
@@ -1237,7 +1327,7 @@ public sealed partial class MainWindow : Window
             }
             else
             {
-                await ShowMessageAsync("Launch requested", $"The platform client received the launch request for {game.Title}. Playtime tracking is not available for URI-based launches yet.");
+                await ShowMessageAsync("Launch requested", $"The platform client received the launch request for {game.Title}. Игратьtime tracking is not available for URI-based launches yet.");
             }
         }
     }
@@ -1247,7 +1337,7 @@ public sealed partial class MainWindow : Window
         var visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         SearchBox.Visibility = visibility;
         ScanLaunchersButton.Visibility = visibility;
-        AddGameButton.Visibility = visibility;
+        ДобавитьGameButton.Visibility = visibility;
         LibraryFiltersPanel.Visibility = visibility;
         LibrarySummaryPanel.Visibility = visibility;
         NewCollectionButton.Visibility = collections ? Visibility.Visible : Visibility.Collapsed;
@@ -1269,14 +1359,14 @@ public sealed partial class MainWindow : Window
             foreach (var collection in collections)
             {
                 var games = await _collectionService.GetGamesAsync(collection.Id);
-                presentations.Add(new CollectionPresentation(collection, games.Count));
+                presentations.Добавить(new CollectionPresentation(collection, games.Count));
             }
             CollectionsList.ItemsSource = presentations;
-            DeleteCollectionButton.IsEnabled = false;
+            УдалитьCollectionButton.IsEnabled = false;
             CollectionGamesGrid.ItemsSource = null;
             CollectionGamesGrid.Visibility = Visibility.Collapsed;
             CollectionGamesEmpty.Text = collections.Count == 0
-                ? "No collections yet. Create one to organize your games."
+                ? "No collections yet. Создать one to organize your games."
                 : "Select a collection to view its games.";
             CollectionGamesEmpty.Visibility = Visibility.Visible;
             if (selectedId is not null)
@@ -1297,7 +1387,7 @@ public sealed partial class MainWindow : Window
                 .Select(item => new GamePresentation(item.Game, item.Reason))
                 .ToArray();
             DiscoverStatus.Text = recommendations.Count == 0
-                ? "Add genre information, favorites, or ratings to build a useful recommendation profile."
+                ? "Добавить genre information, favorites, or ratings to build a useful recommendation profile."
                 : $"{recommendations.Count} suggestions based on your library. Each one includes a reason.";
         }
         catch (Exception ex)
@@ -1312,18 +1402,18 @@ public sealed partial class MainWindow : Window
     private async Task RefreshNewsAsync()
     {
         NewsRefreshButton.IsEnabled = false;
-        NewsRefreshButton.Content = "Refreshing…";
-        NewsStatus.Text = "Loading official Steam news…";
+        NewsRefreshButton.Content = "Обновление…";
+        NewsStatus.Text = "Загрузка новостей Steam…";
         try
         {
-            var games = await _libraryService.GetGamesAsync(new LibraryQuery(Sort: GameSort.RecentlyPlayed));
+            var games = await _libraryService.GetGamesAsync(new LibraryQuery(Sort: GameSort.RecentlyИгратьed));
             var steamGames = games.Count(game => game.PlatformId.Equals("steam", StringComparison.OrdinalIgnoreCase));
             var articles = await _newsService.GetLatestAsync(games);
             NewsList.ItemsSource = articles.Select(article => new NewsPresentation(article)).ToArray();
             if (steamGames == 0)
-                NewsStatus.Text = "No Steam games in your library yet. Scan your launchers to discover games.";
+                NewsStatus.Text = "В библиотеке пока нет игр Steam. Выполните поиск игр.";
             else if (articles.Count == 0)
-                NewsStatus.Text = "No recent articles were returned. Check your connection or try again later.";
+                NewsStatus.Text = "Свежих новостей нет. Проверьте подключение или попробуйте позже.";
             else
                 NewsStatus.Text = $"Showing {articles.Count} recent articles from your Steam library. Select an article to open its source.";
         }
@@ -1335,7 +1425,7 @@ public sealed partial class MainWindow : Window
         finally
         {
             NewsRefreshButton.IsEnabled = true;
-            NewsRefreshButton.Content = "Refresh news";
+            NewsRefreshButton.Content = "Обновить новости";
         }
     }
 
@@ -1360,21 +1450,21 @@ public sealed partial class MainWindow : Window
             StatsTotalGames.Text = games.Count.ToString();
             StatsInstalled.Text = games.Count(game => game.IsInstalled).ToString();
             StatsFavorites.Text = games.Count(game => game.IsFavorite).ToString();
-            StatsPlaytime.Text = FormatDuration(games.Sum(game => game.TotalPlaytimeSeconds));
+            StatsИгратьtime.Text = FormatDuration(games.Sum(game => game.TotalИгратьtimeSeconds));
 
-            var mostPlayed = games.Where(game => game.TotalPlaytimeSeconds > 0)
-                .OrderByDescending(game => game.TotalPlaytimeSeconds)
+            var mostИгратьed = games.Where(game => game.TotalИгратьtimeSeconds > 0)
+                .OrderByDescending(game => game.TotalИгратьtimeSeconds)
                 .Take(6)
-                .Select(game => new StatLine(game.Title, FormatDuration(game.TotalPlaytimeSeconds)))
+                .Select(game => new StatLine(game.Title, FormatDuration(game.TotalИгратьtimeSeconds)))
                 .ToList();
-            if (mostPlayed.Count == 0) mostPlayed.Add(new StatLine("No tracked playtime yet", "—"));
-            MostPlayedList.ItemsSource = mostPlayed;
+            if (mostИгратьed.Count == 0) mostИгратьed.Добавить(new StatLine("No tracked playtime yet", "—"));
+            MostИгратьedList.ItemsSource = mostИгратьed;
 
             var platforms = games.GroupBy(game => game.PlatformId, StringComparer.OrdinalIgnoreCase)
                 .OrderByDescending(group => group.Count())
                 .Select(group => new StatLine(FormatPlatformName(group.Key), group.Count().ToString()))
                 .ToList();
-            if (platforms.Count == 0) platforms.Add(new StatLine("No platforms yet", "—"));
+            if (platforms.Count == 0) platforms.Добавить(new StatLine("No platforms yet", "—"));
             PlatformStatsList.ItemsSource = platforms;
         }
         catch (Exception ex)
@@ -1392,24 +1482,24 @@ public sealed partial class MainWindow : Window
         _ => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(platformId)
     };
 
-    private async void CreateCollection_Click(object sender, RoutedEventArgs e)
+    private async void СоздатьCollection_Click(object sender, RoutedEventArgs e)
     {
-        var nameBox = new TextBox { PlaceholderText = "Collection name" };
-        var descriptionBox = new TextBox { PlaceholderText = "Description (optional)" };
+        var nameBox = new TextBox { PlaceholderText = "Название коллекции" };
+        var descriptionBox = new TextBox { PlaceholderText = "Описание (optional)" };
         var content = new StackPanel { Spacing = 10, Children = { nameBox, descriptionBox } };
         var dialog = new ContentDialog
         {
-            Title = "Create collection",
+            Title = "Создание коллекции",
             Content = content,
-            PrimaryButtonText = "Create",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = "Создать",
+            ЗакрытьButtonText = "Отмена",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         try
         {
-            await _collectionService.CreateAsync(nameBox.Text, descriptionBox.Text);
+            await _collectionService.СоздатьAsync(nameBox.Text, descriptionBox.Text);
             await RefreshCollectionsAsync();
         }
         catch (Exception ex)
@@ -1444,7 +1534,7 @@ public sealed partial class MainWindow : Window
             if (!Guid.TryParse(value, out var gameId)) return;
             var game = await _repository.GetByIdAsync(gameId);
             if (game is null) return;
-            await _collectionService.AddGameAsync(selected.Collection.Id, game.Id);
+            await _collectionService.ДобавитьGameAsync(selected.Collection.Id, game.Id);
             await RefreshCollectionsAsync();
             CollectionsList.SelectedItem = (CollectionsList.ItemsSource as IEnumerable<CollectionPresentation>)?
                 .FirstOrDefault(item => item.Collection.Id == selected.Collection.Id);
@@ -1460,12 +1550,12 @@ public sealed partial class MainWindow : Window
         if (CollectionsList.SelectedItem is not CollectionPresentation selected) return;
         try
         {
-            DeleteCollectionButton.IsEnabled = true;
+            УдалитьCollectionButton.IsEnabled = true;
             var games = await _collectionService.GetGamesAsync(selected.Collection.Id);
             CollectionGamesGrid.ItemsSource = games.Select(game => new GamePresentation(game)).ToArray();
             CollectionGamesGrid.Visibility = games.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             CollectionGamesEmpty.Visibility = games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            CollectionGamesEmpty.Text = "This collection is empty. Add games from their detail window.";
+            CollectionGamesEmpty.Text = "This collection is empty. Добавить games from their detail window.";
         }
         catch (Exception ex)
         {
@@ -1473,22 +1563,22 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async void DeleteCollection_Click(object sender, RoutedEventArgs e)
+    private async void УдалитьCollection_Click(object sender, RoutedEventArgs e)
     {
         if (CollectionsList.SelectedItem is not CollectionPresentation selected) return;
         var confirm = new ContentDialog
         {
-            Title = "Delete collection?",
+            Title = "Удалить коллекцию?",
             Content = $"'{selected.Name}' will be removed. The games themselves will stay in your library.",
-            PrimaryButtonText = "Delete",
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Close,
+            PrimaryButtonText = "Удалить",
+            ЗакрытьButtonText = "Отмена",
+            DefaultButton = ContentDialogButton.Закрыть,
             XamlRoot = Content.XamlRoot
         };
         if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
         try
         {
-            await _collectionService.DeleteAsync(selected.Collection.Id);
+            await _collectionService.УдалитьAsync(selected.Collection.Id);
             await RefreshCollectionsAsync();
         }
         catch (Exception ex)
@@ -1497,13 +1587,13 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async Task AddGameToCollectionAsync(Game game, ComboBox selector, TextBlock status)
+    private async Task ДобавитьGameToCollectionAsync(Game game, ComboBox selector, TextBlock status)
     {
         if (selector.SelectedItem is not GameCollection collection) return;
         try
         {
-            await _collectionService.AddGameAsync(collection.Id, game.Id);
-            status.Text = $"Added to {collection.Name}.";
+            await _collectionService.ДобавитьGameAsync(collection.Id, game.Id);
+            status.Text = $"Добавитьed to {collection.Name}.";
             if (PageTitle.Text == "Collections") await RefreshCollectionsAsync();
         }
         catch (Exception ex)
@@ -1525,7 +1615,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private static void TryDeleteManagedCover(string? coverPath)
+    private static void TryУдалитьManagedCover(string? coverPath)
     {
         if (string.IsNullOrWhiteSpace(coverPath)) return;
         try
@@ -1536,7 +1626,7 @@ public sealed partial class MainWindow : Window
             var prefix = managedDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                          + Path.DirectorySeparatorChar;
             if (candidate.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && File.Exists(candidate))
-                File.Delete(candidate);
+                File.Удалить(candidate);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -1567,7 +1657,7 @@ public sealed partial class MainWindow : Window
         }
         public GameCollection Collection { get; }
         public string Name => Collection.Name;
-        public string? Description => Collection.Description;
+        public string? Описание => Collection.Описание;
         public string GameCountLabel => $"{_gameCount} {(_gameCount == 1 ? "game" : "games")}";
     }
 
@@ -1590,18 +1680,18 @@ public sealed partial class MainWindow : Window
             }
         }
         public string Title => Game.Title;
-        public string Developer => Game.UserRating is { } rating
-            ? $"{Game.Developer ?? "No developer info"}  ·  ★ {rating}/10"
-            : Game.Developer ?? string.Empty;
-        public string Subtitle => $"{Game.PlatformId.ToUpperInvariant()}  ·  {(Game.IsInstalled ? "Installed" : "Not installed")}" + (Game.IsFavorite ? "  ·  Favorite" : string.Empty);
-        public string Platform => Game.PlatformId.ToUpperInvariant();
-        public string Playtime => FormatDuration(Game.TotalPlaytimeSeconds);
+        public string Разработчик => Game.UserRating is { } rating
+            ? $"{Game.Разработчик ?? "Разработчик не указан"}  ·  ★ {rating}/10"
+            : Game.Разработчик ?? string.Empty;
+        public string Subtitle => $"{FormatPlatformName(Game.PlatformId)}  ·  {(Game.IsInstalled ? "Установлена" : "Не установлена")}" + (Game.IsFavorite ? "  ·  В избранном" : string.Empty);
+        public string Platform => FormatPlatformName(Game.PlatformId);
+        public string Игратьtime => FormatDuration(Game.TotalИгратьtimeSeconds);
         public string RecommendationReason => _recommendationReason ?? string.Empty;
     }
 
     private async Task ShowMessageAsync(string title, string message)
     {
-        var dialog = new ContentDialog { Title = title, Content = message, CloseButtonText = "OK", XamlRoot = Content.XamlRoot };
+        var dialog = new ContentDialog { Title = title, Content = message, ЗакрытьButtonText = "ОК", XamlRoot = Content.XamlRoot };
         await dialog.ShowAsync();
     }
 }

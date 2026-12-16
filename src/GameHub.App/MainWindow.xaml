@@ -28,16 +28,16 @@
                                 CompactPaneLength="0" SelectionChanged="SideNavigation_SelectionChanged"
                                 Background="Transparent" BorderThickness="0">
                     <NavigationView.MenuItems>
-                        <NavigationViewItem Content="Library" Tag="Library" IsSelected="True"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;"/></NavigationViewItem.Icon></NavigationViewItem>
-                        <NavigationViewItem Content="Discover" Tag="Discover"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8A5;"/></NavigationViewItem.Icon></NavigationViewItem>
-                        <NavigationViewItem Content="Collections" Tag="Collections"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8D2;"/></NavigationViewItem.Icon></NavigationViewItem>
-                        <NavigationViewItem Content="Statistics" Tag="Statistics"><NavigationViewItem.Icon><FontIcon Glyph="&#xE9D2;"/></NavigationViewItem.Icon></NavigationViewItem>
-                        <NavigationViewItem Content="News" Tag="News"><NavigationViewItem.Icon><FontIcon Glyph="&#xE789;"/></NavigationViewItem.Icon></NavigationViewItem>
+                        <NavigationViewItem Content="Библиотека" Tag="Библиотека" IsSelected="True"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;"/></NavigationViewItem.Icon></NavigationViewItem>
+                        <NavigationViewItem Content="Подборки" Tag="Подборки"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8A5;"/></NavigationViewItem.Icon></NavigationViewItem>
+                        <NavigationViewItem Content="Коллекции" Tag="Коллекции"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8D2;"/></NavigationViewItem.Icon></NavigationViewItem>
+                        <NavigationViewItem Content="Статистика" Tag="Статистика"><NavigationViewItem.Icon><FontIcon Glyph="&#xE9D2;"/></NavigationViewItem.Icon></NavigationViewItem>
+                        <NavigationViewItem Content="Новости" Tag="Новости"><NavigationViewItem.Icon><FontIcon Glyph="&#xE789;"/></NavigationViewItem.Icon></NavigationViewItem>
                     </NavigationView.MenuItems>
                 </NavigationView>
                 <Button Grid.Row="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Background="Transparent" Foreground="{ThemeResource GameHubSidebarTextBrush}" BorderThickness="0" Padding="10,9" Click="Settings_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE713;" FontSize="16"/><TextBlock Text="Settings"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE713;" FontSize="16"/><TextBlock Text="Настройки"/></StackPanel>
                 </Button>
             </Grid>
         </Border>
@@ -54,48 +54,49 @@
             </Grid.RowDefinitions>
             <Grid>
                 <StackPanel>
-                    <TextBlock x:Name="PageTitle" Text="Library" FontSize="29" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
-                    <TextBlock x:Name="PageSubtitle" Text="Your games, gathered in one place." FontSize="13" Foreground="{ThemeResource GameHubMutedBrush}" Margin="0,5,0,0"/>
+                    <TextBlock x:Name="PageTitle" Text="Библиотека" FontSize="29" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
+                    <TextBlock x:Name="PageSubtitle" Text="Все ваши игры в одном месте." FontSize="13" Foreground="{ThemeResource GameHubMutedBrush}" Margin="0,5,0,0"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" VerticalAlignment="Center">
-                    <AutoSuggestBox x:Name="SearchBox" Width="250" PlaceholderText="Search your library..." QueryIcon="Find" TextChanged="SearchBox_TextChanged"/>
-                    <Button x:Name="ScanLaunchersButton" Content="Scan launchers" Click="ScanLaunchers_Click" Padding="13,8"/>
-                    <Button x:Name="AddGameButton" Content="Add game" Click="AddGame_Click" Background="{ThemeResource GameHubAccentBrush}" Foreground="{ThemeResource GameHubAccentForegroundBrush}" BorderThickness="0" Padding="16,8"/>
-                    <Button x:Name="NewCollectionButton" Content="New collection" Click="CreateCollection_Click" Visibility="Collapsed" Background="{ThemeResource GameHubAccentBrush}" Foreground="{ThemeResource GameHubAccentForegroundBrush}" BorderThickness="0" Padding="16,8"/>
-                    <Button x:Name="NewsRefreshButton" Content="Refresh news" Click="RefreshNews_Click" Visibility="Collapsed" Padding="13,8"/>
+                    <AutoSuggestBox x:Name="SearchBox" Width="250" PlaceholderText="Поиск по библиотеке…" QueryIcon="Find" TextChanged="SearchBox_TextChanged"/>
+                    <Button x:Name="ScanLaunchersButton" Content="Найти игры" Click="ScanLaunchers_Click" Padding="13,8"/>
+                    <Button x:Name="AddGameButton" Content="Добавить игру" Click="AddGame_Click" Background="{ThemeResource GameHubAccentBrush}" Foreground="{ThemeResource GameHubAccentForegroundBrush}" BorderThickness="0" Padding="16,8"/>
+                    <Button x:Name="NewCollectionButton" Content="Новая коллекция" Click="CreateCollection_Click" Visibility="Collapsed" Background="{ThemeResource GameHubAccentBrush}" Foreground="{ThemeResource GameHubAccentForegroundBrush}" BorderThickness="0" Padding="16,8"/>
+                    <Button x:Name="NewsRefreshButton" Content="Обновить новости" Click="RefreshNews_Click" Visibility="Collapsed" Padding="13,8"/>
+                    <Button Content="Полный экран" Click="ToggleFullScreen_Click" Padding="13,8"/>
                 </StackPanel>
             </Grid>
 
             <Grid x:Name="LibraryFiltersPanel" Grid.Row="2">
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Button x:Name="AllGamesButton" Content="All games" Click="AllGames_Click"/>
-                    <Button x:Name="InstalledButton" Content="Installed" Click="Installed_Click"/>
-                    <Button x:Name="FavoritesButton" Content="Favorites" Click="Favorites_Click"/>
-                    <TextBlock x:Name="LibraryCount" Text="0 games" VerticalAlignment="Center" Foreground="{ThemeResource GameHubMutedBrush}" Margin="12,0,0,0"/>
+                    <Button x:Name="AllGamesButton" Content="Все игры" Click="AllGames_Click"/>
+                    <Button x:Name="InstalledButton" Content="Установленные" Click="Installed_Click"/>
+                    <Button x:Name="FavoritesButton" Content="Избранное" Click="Favorites_Click"/>
+                    <TextBlock x:Name="LibraryCount" Text="0 игр" VerticalAlignment="Center" Foreground="{ThemeResource GameHubMutedBrush}" Margin="12,0,0,0"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" VerticalAlignment="Center">
-                    <ComboBox x:Name="GenreFilter" Width="132" PlaceholderText="All genres" SelectionChanged="GenreFilter_SelectionChanged"/>
+                    <ComboBox x:Name="GenreFilter" Width="132" PlaceholderText="Все жанры" SelectionChanged="GenreFilter_SelectionChanged"/>
                     <ComboBox x:Name="PlatformFilter" Width="132" SelectionChanged="Filter_SelectionChanged">
-                        <ComboBoxItem Content="All platforms" Tag="" IsSelected="True"/>
+                        <ComboBoxItem Content="Все платформы" Tag="" IsSelected="True"/>
                         <ComboBoxItem Content="Steam" Tag="steam"/>
                         <ComboBoxItem Content="Epic Games" Tag="epic"/>
                         <ComboBoxItem Content="Xbox" Tag="xbox"/>
-                        <ComboBoxItem Content="Manual" Tag="manual"/>
+                        <ComboBoxItem Content="Вручную" Tag="manual"/>
                     </ComboBox>
                     <ComboBox x:Name="SortSelector" Width="156" SelectedIndex="0" SelectionChanged="SortSelector_SelectionChanged">
-                        <ComboBoxItem Content="Title" Tag="Title"/>
-                        <ComboBoxItem Content="Recently played" Tag="RecentlyPlayed"/>
-                        <ComboBoxItem Content="Playtime" Tag="Playtime"/>
-                        <ComboBoxItem Content="Date added" Tag="DateAdded"/>
-                        <ComboBoxItem Content="Release date" Tag="ReleaseDate"/>
-                        <ComboBoxItem Content="Platform" Tag="Platform"/>
-                        <ComboBoxItem Content="Genre" Tag="Genre"/>
-                        <ComboBoxItem Content="Your rating" Tag="UserRating"/>
+                        <ComboBoxItem Content="По названию" Tag="По названию"/>
+                        <ComboBoxItem Content="Недавно запускались" Tag="RecentlyPlayed"/>
+                        <ComboBoxItem Content="По времени игры" Tag="По времени игры"/>
+                        <ComboBoxItem Content="По дате добавления" Tag="DateAdded"/>
+                        <ComboBoxItem Content="По дате выхода" Tag="ReleaseDate"/>
+                        <ComboBoxItem Content="Платформа" Tag="Платформа"/>
+                        <ComboBoxItem Content="Жанр" Tag="Жанр"/>
+                        <ComboBoxItem Content="Ваша оценка" Tag="UserRating"/>
                     </ComboBox>
                     <ComboBox x:Name="ViewSelector" Width="112" SelectedIndex="0" SelectionChanged="ViewSelector_SelectionChanged">
-                        <ComboBoxItem Content="Grid" Tag="Grid"/>
-                        <ComboBoxItem Content="List" Tag="List"/>
-                        <ComboBoxItem Content="Compact" Tag="Compact"/>
+                        <ComboBoxItem Content="Плитка" Tag="Плитка"/>
+                        <ComboBoxItem Content="Список" Tag="Список"/>
+                        <ComboBoxItem Content="Компактный" Tag="Компактный"/>
                     </ComboBox>
                 </StackPanel>
             </Grid>
@@ -103,7 +104,7 @@
             <Border x:Name="LibrarySummaryPanel" Grid.Row="4" Background="{ThemeResource GameHubPanelBrush}" BorderBrush="{ThemeResource GameHubSubtleBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,8">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon Glyph="&#xE946;" Foreground="{ThemeResource GameHubAccentBrush}" FontSize="13"/>
-                    <TextBlock x:Name="LibrarySummary" Text="Your collection at a glance" Foreground="{ThemeResource GameHubSecondaryTextBrush}" FontSize="12"/>
+                    <TextBlock x:Name="LibrarySummary" Text="Сводка библиотеки" Foreground="{ThemeResource GameHubSecondaryTextBrush}" FontSize="12"/>
                 </StackPanel>
             </Border>
 
@@ -111,9 +112,9 @@
                 <Grid x:Name="GameDetailsPanel" Visibility="Collapsed"/>
                 <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
                     <FontIcon Glyph="&#xE7FC;" FontSize="34" Foreground="{ThemeResource GameHubEmptyIconBrush}"/>
-                    <TextBlock x:Name="EmptyTitle" Text="Your library is empty" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}" HorizontalAlignment="Center"/>
-                    <TextBlock x:Name="EmptyDescription" Text="Add a game manually or scan supported launchers to get started." Foreground="{ThemeResource GameHubMutedBrush}" HorizontalAlignment="Center"/>
-                    <Button Content="Add your first game" Click="AddGame_Click" Margin="0,10,0,0"/>
+                    <TextBlock x:Name="EmptyTitle" Text="Библиотека пока пуста" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="EmptyDescription" Text="Добавьте игру вручную или выполните поиск в поддерживаемых лаунчерах." Foreground="{ThemeResource GameHubMutedBrush}" HorizontalAlignment="Center"/>
+                    <Button Content="Добавить первую игру" Click="AddGame_Click" Margin="0,10,0,0"/>
                 </StackPanel>
                 <GridView x:Name="GamesGrid" Visibility="Collapsed" IsItemClickEnabled="True" SelectionMode="None" ItemClick="GamesGrid_ItemClick">
                     <GridView.ItemTemplate>
@@ -174,8 +175,8 @@
                 <Grid x:Name="NewsPanel" Visibility="Collapsed">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <StackPanel Spacing="5" Margin="0,0,0,14">
-                        <TextBlock Text="Latest updates from your games" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
-                        <TextBlock x:Name="NewsStatus" Text="News from Steam games in your library." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12"/>
+                        <TextBlock Text="Последние новости ваших игр" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
+                        <TextBlock x:Name="NewsStatus" Text="Новости игр из вашей библиотеки Steam." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12"/>
                     </StackPanel>
                     <ListView x:Name="NewsList" Grid.Row="1" IsItemClickEnabled="True" ItemClick="NewsList_ItemClick" SelectionMode="None" Background="Transparent">
                         <ListView.ItemTemplate>
@@ -198,8 +199,8 @@
                 <Grid x:Name="DiscoverPanel" Visibility="Collapsed">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <StackPanel Spacing="5" Margin="0,0,0,14">
-                        <TextBlock Text="Picked from your library" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
-                        <TextBlock x:Name="DiscoverStatus" Text="Recommendations use your favorites, ratings, genres, and recorded playtime." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12"/>
+                        <TextBlock Text="Рекомендации из вашей библиотеки" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
+                        <TextBlock x:Name="DiscoverStatus" Text="Учитываются избранное, оценки, жанры и время в игре." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12"/>
                     </StackPanel>
                     <ListView x:Name="DiscoverList" Grid.Row="1" IsItemClickEnabled="True" ItemClick="GamesGrid_ItemClick" SelectionMode="None" Background="Transparent">
                         <ListView.ItemTemplate>
@@ -221,82 +222,82 @@
                         </ListView.ItemTemplate>
                     </ListView>
                 </Grid>
-                <Grid x:Name="SettingsPanel" Visibility="Collapsed">
+                <ScrollViewer x:Name="SettingsPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,24">
                     <StackPanel MaxWidth="720" HorizontalAlignment="Left" Spacing="16">
                         <StackPanel Spacing="5">
-                            <TextBlock Text="Data and backups" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
-                            <TextBlock Text="Your library, collections, ratings, and playtime are stored locally on this device." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                            <TextBlock Text="Данные и резервные копии" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
+                            <TextBlock Text="Библиотека, коллекции, оценки и игровое время хранятся локально на этом устройстве." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Border Padding="18" Background="{ThemeResource GameHubPanelBrush}" BorderBrush="{ThemeResource GameHubBorderBrush}" BorderThickness="1" CornerRadius="9">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="Appearance" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
-                                <TextBlock Text="Choose whether GameHub follows Windows or uses a fixed color theme." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
-                                <ComboBox x:Name="ThemeSelector" Header="App theme" SelectedIndex="0" SelectionChanged="ThemeSelector_SelectionChanged" Width="220">
-                                    <ComboBoxItem Content="System" Tag="System"/>
-                                    <ComboBoxItem Content="Dark" Tag="Dark"/>
-                                    <ComboBoxItem Content="Light" Tag="Light"/>
+                                <TextBlock Text="Внешний вид" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
+                                <TextBlock Text="Выберите системную тему Windows или постоянную тему приложения." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                                <ComboBox x:Name="ThemeSelector" Header="Тема приложения" SelectedIndex="0" SelectionChanged="ThemeSelector_SelectionChanged" Width="220">
+                                    <ComboBoxItem Content="Как в Windows" Tag="Как в Windows"/>
+                                    <ComboBoxItem Content="Тёмная" Tag="Тёмная"/>
+                                    <ComboBoxItem Content="Светлая" Tag="Светлая"/>
                                 </ComboBox>
                             </StackPanel>
                         </Border>
                         <Border Padding="18" Background="{ThemeResource GameHubPanelBrush}" BorderBrush="{ThemeResource GameHubBorderBrush}" BorderThickness="1" CornerRadius="9">
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Library preferences" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
-                                <TextBlock Text="Search, platform and genre filters, sort order, and Grid/List/Compact view are saved automatically on this device." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                                <TextBlock Text="Настройки библиотеки" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
+                                <TextBlock Text="Поиск, фильтры, сортировка и режим отображения сохраняются автоматически." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
                         <Border Padding="18" Background="{ThemeResource GameHubPanelBrush}" BorderBrush="{ThemeResource GameHubBorderBrush}" BorderThickness="1" CornerRadius="9">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="Diagnostics" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
-                                <TextBlock Text="Create a support archive with application logs and basic runtime details. It excludes your database and game library; logs may contain local file paths." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
-                                <Button Content="Export diagnostics…" Click="ExportDiagnostics_Click" HorizontalAlignment="Left" Padding="14,8"/>
+                                <TextBlock Text="Диагностика" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
+                                <TextBlock Text="Создать архив для диагностики с журналами и сведениями о системе. База данных и библиотека игр не включаются; журналы могут содержать локальные пути." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                                <Button Content="Экспортировать диагностику…" Click="ExportDiagnostics_Click" HorizontalAlignment="Left" Padding="14,8"/>
                             </StackPanel>
                         </Border>
                         <Border Padding="18" Background="{ThemeResource GameHubPanelBrush}" BorderBrush="{ThemeResource GameHubBorderBrush}" BorderThickness="1" CornerRadius="9">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="Export your library" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
-                                <TextBlock Text="Export game metadata, platform, installation state, personal ratings, and recorded playtime to a spreadsheet-friendly CSV file." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
-                                <Button Content="Export library to CSV…" Click="ExportLibrary_Click" HorizontalAlignment="Left" Padding="14,8"/>
+                                <TextBlock Text="Экспорт библиотеки" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
+                                <TextBlock Text="Сохранить сведения об играх, платформах, установке, оценках и игровом времени в CSV-файл." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                                <Button Content="Экспортировать библиотеку в CSV…" Click="ExportLibrary_Click" HorizontalAlignment="Left" Padding="14,8"/>
                             </StackPanel>
                         </Border>
                         <Border Padding="18" Background="{ThemeResource GameHubPanelBrush}" BorderBrush="{ThemeResource GameHubBorderBrush}" BorderThickness="1" CornerRadius="9">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="Database backup" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
-                                <TextBlock Text="Create a consistent SQLite backup that you can keep on another drive or restore later." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
-                                <Button Content="Create backup…" Click="CreateBackup_Click" HorizontalAlignment="Left" Background="{ThemeResource GameHubAccentBrush}" Foreground="{ThemeResource GameHubAccentForegroundBrush}" BorderThickness="0" Padding="14,8"/>
+                                <TextBlock Text="Резервная копия базы" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
+                                <TextBlock Text="Создать резервную копию SQLite, которую можно сохранить на другом диске или восстановить позже." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                                <Button Content="Создать копию…" Click="CreateBackup_Click" HorizontalAlignment="Left" Background="{ThemeResource GameHubAccentBrush}" Foreground="{ThemeResource GameHubAccentForegroundBrush}" BorderThickness="0" Padding="14,8"/>
                             </StackPanel>
                         </Border>
                         <Border Padding="18" Background="{ThemeResource GameHubPanelBrush}" BorderBrush="{ThemeResource GameHubBorderBrush}" BorderThickness="1" CornerRadius="9">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="Restore database" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
-                                <TextBlock Text="Restoring replaces the current library. GameHub first creates an automatic safety backup of the current database." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
-                                <Button Content="Restore from backup…" Click="RestoreBackup_Click" HorizontalAlignment="Left" Padding="14,8"/>
+                                <TextBlock Text="Восстановление базы" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
+                                <TextBlock Text="Восстановление заменит текущую библиотеку. Перед этим GameHub автоматически сохранит резервную копию." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                                <Button Content="Восстановить из копии…" Click="RestoreBackup_Click" HorizontalAlignment="Left" Padding="14,8"/>
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="GameHub does not upload your library or backup files. You choose where backup files are saved." Foreground="{ThemeResource GameHubHintBrush}" FontSize="11" TextWrapping="Wrap"/>
+                        <TextBlock Text="GameHub не отправляет библиотеку и резервные копии в интернет. Место сохранения выбираете вы." Foreground="{ThemeResource GameHubHintBrush}" FontSize="11" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Grid>
+                </ScrollViewer>
                 <Grid x:Name="StatisticsPanel" Visibility="Collapsed">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="18"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Border Grid.Column="0" Margin="0,0,10,0" Padding="18" Background="{ThemeResource GameHubCardBrush}" BorderBrush="{ThemeResource GameHubBorderBrush}" BorderThickness="1" CornerRadius="9">
-                            <StackPanel Spacing="6"><TextBlock Text="GAMES" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="10"/><TextBlock x:Name="StatsTotalGames" Text="0" Foreground="{ThemeResource GameHubTextBrush}" FontSize="27" FontWeight="SemiBold"/><TextBlock Text="In your library" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="11"/></StackPanel>
+                            <StackPanel Spacing="6"><TextBlock Text="ИГРЫ" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="10"/><TextBlock x:Name="StatsTotalGames" Text="0" Foreground="{ThemeResource GameHubTextBrush}" FontSize="27" FontWeight="SemiBold"/><TextBlock Text="В библиотеке" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="11"/></StackPanel>
                         </Border>
                         <Border Grid.Column="1" Margin="0,0,10,0" Padding="18" Background="{ThemeResource GameHubCardBrush}" BorderBrush="{ThemeResource GameHubBorderBrush}" BorderThickness="1" CornerRadius="9">
-                            <StackPanel Spacing="6"><TextBlock Text="INSTALLED" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="10"/><TextBlock x:Name="StatsInstalled" Text="0" Foreground="{ThemeResource GameHubTextBrush}" FontSize="27" FontWeight="SemiBold"/><TextBlock Text="Ready to play" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="11"/></StackPanel>
+                            <StackPanel Spacing="6"><TextBlock Text="УСТАНОВЛЕНО" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="10"/><TextBlock x:Name="StatsInstalled" Text="0" Foreground="{ThemeResource GameHubTextBrush}" FontSize="27" FontWeight="SemiBold"/><TextBlock Text="Готовы к запуску" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="11"/></StackPanel>
                         </Border>
                         <Border Grid.Column="2" Margin="0,0,10,0" Padding="18" Background="{ThemeResource GameHubCardBrush}" BorderBrush="{ThemeResource GameHubBorderBrush}" BorderThickness="1" CornerRadius="9">
-                            <StackPanel Spacing="6"><TextBlock Text="FAVORITES" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="10"/><TextBlock x:Name="StatsFavorites" Text="0" Foreground="{ThemeResource GameHubTextBrush}" FontSize="27" FontWeight="SemiBold"/><TextBlock Text="Pinned games" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="11"/></StackPanel>
+                            <StackPanel Spacing="6"><TextBlock Text="ИЗБРАННОЕ" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="10"/><TextBlock x:Name="StatsFavorites" Text="0" Foreground="{ThemeResource GameHubTextBrush}" FontSize="27" FontWeight="SemiBold"/><TextBlock Text="Отмеченные игры" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="11"/></StackPanel>
                         </Border>
                         <Border Grid.Column="3" Padding="18" Background="{ThemeResource GameHubCardBrush}" BorderBrush="{ThemeResource GameHubBorderBrush}" BorderThickness="1" CornerRadius="9">
-                            <StackPanel Spacing="6"><TextBlock Text="PLAYTIME" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="10"/><TextBlock x:Name="StatsPlaytime" Text="0m" Foreground="{ThemeResource GameHubTextBrush}" FontSize="27" FontWeight="SemiBold"/><TextBlock Text="Recorded sessions" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="11"/></StackPanel>
+                            <StackPanel Spacing="6"><TextBlock Text="ВРЕМЯ В ИГРЕ" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="10"/><TextBlock x:Name="StatsPlaytime" Text="0m" Foreground="{ThemeResource GameHubTextBrush}" FontSize="27" FontWeight="SemiBold"/><TextBlock Text="Учтённые игровые сессии" Foreground="{ThemeResource GameHubMutedBrush}" FontSize="11"/></StackPanel>
                         </Border>
                     </Grid>
                     <Grid Grid.Row="2" ColumnSpacing="16">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Border Padding="18" Background="{ThemeResource GameHubPanelBrush}" BorderBrush="{ThemeResource GameHubSubtleBorderBrush}" BorderThickness="1" CornerRadius="9">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="Most played" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
+                                <TextBlock Text="Больше всего времени" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
                                 <ListView x:Name="MostPlayedList" Background="Transparent" SelectionMode="None">
                                     <ListView.ItemTemplate><DataTemplate><Grid Padding="8,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Title}" Foreground="{ThemeResource GameHubPrimaryTextBrush}" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{ThemeResource GameHubAccentBrush}" VerticalAlignment="Center"/></Grid></DataTemplate></ListView.ItemTemplate>
                                 </ListView>
@@ -304,7 +305,7 @@
                         </Border>
                         <Border Grid.Column="1" Padding="18" Background="{ThemeResource GameHubPanelBrush}" BorderBrush="{ThemeResource GameHubSubtleBorderBrush}" BorderThickness="1" CornerRadius="9">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="Platforms" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
+                                <TextBlock Text="Платформы" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
                                 <ListView x:Name="PlatformStatsList" Background="Transparent" SelectionMode="None">
                                     <ListView.ItemTemplate><DataTemplate><Grid Padding="8,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Title}" Foreground="{ThemeResource GameHubPrimaryTextBrush}" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{ThemeResource GameHubAccentBrush}" VerticalAlignment="Center"/></Grid></DataTemplate></ListView.ItemTemplate>
                                 </ListView>
@@ -315,8 +316,8 @@
                 <Grid x:Name="CollectionsPanel" Visibility="Collapsed">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="150"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <TextBlock Text="Your collections" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
-                        <Button x:Name="DeleteCollectionButton" Content="Delete selected" Click="DeleteCollection_Click" IsEnabled="False"/>
+                        <TextBlock Text="Ваши коллекции" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource GameHubTextBrush}"/>
+                        <Button x:Name="DeleteCollectionButton" Content="Удалить выбранное" Click="DeleteCollection_Click" IsEnabled="False"/>
                     </StackPanel>
                     <ListView x:Name="CollectionsList" Grid.Row="1" SelectionMode="Single" SelectionChanged="CollectionsList_SelectionChanged" Background="Transparent" HorizontalContentAlignment="Stretch" AllowDrop="True" DragOver="CollectionsList_DragOver" Drop="CollectionsList_Drop">
                         <ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListView.ItemsPanel>
@@ -338,8 +339,8 @@
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                                 <StackPanel Spacing="4" Margin="0,0,0,10">
-                                    <TextBlock Text="Your library" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Drag a game onto the selected collection above." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="11"/>
+                                    <TextBlock Text="Ваша библиотека" Foreground="{ThemeResource GameHubTextBrush}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Перетащите игру в выбранную выше коллекцию." Foreground="{ThemeResource GameHubMutedBrush}" FontSize="11"/>
                                 </StackPanel>
                                 <GridView x:Name="CollectionLibraryGrid" Grid.Row="1" CanDragItems="True" DragItemsStarting="CollectionLibraryGrid_DragItemsStarting" SelectionMode="None" IsItemClickEnabled="False">
                                     <GridView.ItemTemplate>
@@ -360,7 +361,7 @@
                         </Border>
                         <Border Grid.Column="1" Padding="14" Background="{ThemeResource GameHubPanelBrush}" BorderBrush="{ThemeResource GameHubSubtleBorderBrush}" BorderThickness="1" CornerRadius="9">
                             <Grid>
-                                <TextBlock x:Name="CollectionGamesEmpty" Text="Select a collection to view its games." Foreground="{ThemeResource GameHubMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="CollectionGamesEmpty" Text="Выберите коллекцию, чтобы увидеть игры." Foreground="{ThemeResource GameHubMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <GridView x:Name="CollectionGamesGrid" Visibility="Collapsed" IsItemClickEnabled="True" SelectionMode="None" ItemClick="GamesGrid_ItemClick">
                             <GridView.ItemTemplate>
                                 <DataTemplate>
