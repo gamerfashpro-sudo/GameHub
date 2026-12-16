@@ -852,11 +852,11 @@ public sealed partial class MainWindow : Window
         information.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var metadata = new StackPanel { Spacing = 10 };
         metadata.Children.Add(DetailText("Информация об игре", 17, true, "GameHubTextBrush"));
-        AddDetailValue(metadata, "Developer", game.Developer);
-        AddDetailValue(metadata, "Publisher", game.Publisher);
-        AddDetailValue(metadata, "Genre", game.Genre);
-        AddDetailValue(metadata, "Release date", game.ReleaseDate?.ToString("d", CultureInfo.CurrentCulture));
-        AddDetailValue(metadata, "Platform ID", game.PlatformId);
+        AddDetailValue(metadata, "Разработчик", game.Developer);
+        AddDetailValue(metadata, "Издатель", game.Publisher);
+        AddDetailValue(metadata, "Жанр", game.Genre);
+        AddDetailValue(metadata, "Дата выхода", game.ReleaseDate?.ToString("d", CultureInfo.CurrentCulture));
+        AddDetailValue(metadata, "Идентификатор платформы", game.PlatformId);
         var metadataCard = DetailCard(metadata);
         information.Children.Add(metadataCard);
 
@@ -1086,7 +1086,7 @@ public sealed partial class MainWindow : Window
         details.Children.Add(coverStatus);
 
         var titleBox = new TextBox { Header = "Название игры", Text = game.Title, PlaceholderText = "Название игры" };
-        var ratingSelector = new ComboBox { Header = "Your rating", MinWidth = 180 };
+        var ratingSelector = new ComboBox { Header = "Ваша оценка", MinWidth = 180 };
         ratingSelector.Items.Add("Not rated");
         for (var rating = 0; rating <= 10; rating++) ratingSelector.Items.Add($"{rating} / 10");
         ratingSelector.SelectedIndex = (game.UserRating ?? -1) + 1;
@@ -1095,7 +1095,7 @@ public sealed partial class MainWindow : Window
         var genreBox = new TextBox { Header = "Genre", Text = game.Genre ?? string.Empty, PlaceholderText = "Жанр игры" };
         var descriptionBox = new TextBox
         {
-            Header = "Description",
+            Header = "Описание",
             Text = game.Description ?? string.Empty,
             PlaceholderText = "Краткое описание",
             AcceptsReturn = true,
@@ -1160,7 +1160,7 @@ public sealed partial class MainWindow : Window
             var collectionSelector = new ComboBox
             {
                 ItemsSource = availableCollections,
-                DisplayMemberPath = "Name",
+                DisplayMemberPath = "Название",
                 SelectedIndex = 0,
                 MinWidth = 240
             };
@@ -1311,7 +1311,7 @@ public sealed partial class MainWindow : Window
                 : await _gameLauncher.LaunchUriAsync(platformLaunchUri!);
             if (!launch.Started)
             {
-                await ShowMessageAsync("Could not launch game", launch.Error ?? "Windows did not start the game.");
+                await ShowMessageAsync("Не удалось запустить игру", launch.Error ?? "Windows did not start the game.");
             }
             else if (canLaunchExecutable && launch.ProcessId is not null)
             {
@@ -1327,7 +1327,7 @@ public sealed partial class MainWindow : Window
             }
             else
             {
-                await ShowMessageAsync("Launch requested", $"The platform client received the launch request for {game.Title}. Playtime tracking is not available for URI-based launches yet.");
+                await ShowMessageAsync("Launch requested", $"Лаунчер получил команду запуска игры «{game.Title}». Учёт игрового времени для такого способа запуска пока недоступен.");
             }
         }
     }
@@ -1367,7 +1367,7 @@ public sealed partial class MainWindow : Window
             CollectionGamesGrid.Visibility = Visibility.Collapsed;
             CollectionGamesEmpty.Text = collections.Count == 0
                 ? "Коллекций пока нет. Создайте коллекцию, чтобы упорядочить игры."
-                : "Select a collection to view its games.";
+                : "Выберите коллекцию, чтобы увидеть игры.";
             CollectionGamesEmpty.Visibility = Visibility.Visible;
             if (selectedId is not null)
                 CollectionsList.SelectedItem = presentations.FirstOrDefault(x => x.Collection.Id == selectedId);
