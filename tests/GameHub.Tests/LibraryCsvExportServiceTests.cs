@@ -27,7 +27,8 @@ public sealed class LibraryCsvExportServiceTests
             var bytes = await File.ReadAllBytesAsync(path);
             Assert.True(bytes.Take(3).SequenceEqual(new byte[] { 0xEF, 0xBB, 0xBF }));
             var csv = Encoding.UTF8.GetString(bytes);
-            Assert.Contains("\"'  =HYPERLINK", csv);
+            // Game.Rename trims title whitespace, so assert the normalized formula is still neutralized.
+            Assert.Contains("\"'=HYPERLINK", csv);
             Assert.Contains("\"'+Publisher\"", csv);
             Assert.Contains("\"Line one, line two\nthird line\"", csv);
             Assert.Contains("\"3600\"", csv);
