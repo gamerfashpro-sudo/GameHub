@@ -99,8 +99,6 @@ jobs:
           name: GameHub
           path: |
             artifacts/GameHub-v*.zip
-            artifacts/GameHub-v*.zip.sha256
-            artifacts/GameHub-v*.manifest.json
           if-no-files-found: error
 
       - name: Upload test results
@@ -135,7 +133,5 @@ jobs:
           body_path: docs/CHANGELOG.md
           files: |
             artifacts/GameHub-${{ github.ref_name }}.zip
-            artifacts/GameHub-${{ github.ref_name }}.zip.sha256
-            artifacts/GameHub-${{ github.ref_name }}.manifest.json
           fail_on_unmatched_files: true
           generate_release_notes: true

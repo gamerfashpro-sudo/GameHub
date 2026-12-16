@@ -100,8 +100,8 @@ public sealed partial class MainWindow : Window
     private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
     {
         if (!_isReady || args.WindowActivationState == WindowActivationState.Deactivated) return;
-        if (PageTitle.Text == "Library") await RefreshLibraryAsync();
-        else if (PageTitle.Text == "Statistics") await RefreshStatisticsAsync();
+        if (PageTitle.Text == "Библиотека") await RefreshLibraryAsync();
+        else if (PageTitle.Text == "Статистика") await RefreshStatisticsAsync();
     }
 
     private async Task InitializeWindowAsync()
@@ -189,7 +189,7 @@ public sealed partial class MainWindow : Window
             var total = games.Sum(g => g.TotalPlaytimeSeconds);
             var installed = games.Count(g => g.IsInstalled);
             var favorites = games.Count(g => g.IsFavorite);
-            LibrarySummary.Text = $"{installed} installed  ·  {favorites} favorites  ·  {FormatDuration(total)} tracked";
+            LibrarySummary.Text = $"Установлено: {installed}  ·  В избранном: {favorites}  ·  Учтено: {FormatDuration(total)}";
             EmptyTitle.Text = string.IsNullOrWhiteSpace(_query.Search) && !_query.FavoritesOnly && _query.Installed is null
                 ? "Библиотека пока пуста" : "Игры не найдены";
             EmptyDescription.Text = EmptyTitle.Text == "Библиотека пока пуста"
@@ -482,7 +482,7 @@ public sealed partial class MainWindow : Window
         PageTitle.Text = tag switch { "Library" => "Библиотека", "Discover" => "Подборки", "Collections" => "Коллекции", "Statistics" => "Статистика", "News" => "Новости", _ => tag };
         PageSubtitle.Text = tag switch
         {
-            "Library" => "Your games, gathered in one place.",
+            "Library" => "Все ваши игры в одном месте.",
             "Collections" => "Соберите игры в удобные группы.",
             "Statistics" => "Игровое время и состав вашей библиотеки.",
             "Discover" => "Игры на основе ваших предпочтений.",
@@ -602,7 +602,7 @@ public sealed partial class MainWindow : Window
             SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
             SuggestedFileName = $"GameHub-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}"
         };
-        picker.FileTypeChoices.Add("ZIP archive", new List<string> { ".zip" });
+        picker.FileTypeChoices.Add("ZIP-архив", new List<string> { ".zip" });
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
         var file = await picker.PickSaveFileAsync();
         if (file is null) return;
@@ -610,11 +610,11 @@ public sealed partial class MainWindow : Window
         try
         {
             await _diagnosticsExportService.ExportAsync(file.Path);
-            await ShowMessageAsync("Diagnostics exported", "The archive contains application logs and basic runtime information, but not your game library or database. Review the logs for local file paths before sharing.");
+            await ShowMessageAsync("Диагностика экспортирована", "Архив содержит журналы приложения и сведения о системе, но не библиотеку и не базу данных. Перед отправкой проверьте журналы на наличие локальных путей.");
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Diagnostics export failed", ex.Message);
+            await ShowMessageAsync("Не удалось экспортировать диагностику", ex.Message);
         }
     }
 
@@ -625,7 +625,7 @@ public sealed partial class MainWindow : Window
             SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
             SuggestedFileName = $"GameHub-library-{DateTime.Now:yyyyMMdd-HHmmss}"
         };
-        picker.FileTypeChoices.Add("Comma-separated values", new List<string> { ".csv" });
+        picker.FileTypeChoices.Add("Таблица CSV", new List<string> { ".csv" });
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
         var file = await picker.PickSaveFileAsync();
         if (file is null) return;
@@ -633,11 +633,11 @@ public sealed partial class MainWindow : Window
         try
         {
             await _csvExportService.ExportAsync(file.Path);
-            await ShowMessageAsync("Library exported", $"GameHub exported your game metadata to:\n{file.Path}");
+            await ShowMessageAsync("Библиотека экспортирована", $"Данные игр GameHub экспортированы сюда:\n{file.Path}");
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Export failed", ex.Message);
+            await ShowMessageAsync("Ошибка экспорта", ex.Message);
         }
     }
 
@@ -648,7 +648,7 @@ public sealed partial class MainWindow : Window
             SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
             SuggestedFileName = $"GameHub-backup-{DateTime.Now:yyyyMMdd-HHmmss}"
         };
-        picker.FileTypeChoices.Add("SQLite database", new List<string> { ".db" });
+        picker.FileTypeChoices.Add("База данных SQLite", new List<string> { ".db" });
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
 
         var file = await picker.PickSaveFileAsync();
@@ -657,11 +657,11 @@ public sealed partial class MainWindow : Window
         try
         {
             await _backupService.CreateBackupAsync(file.Path);
-            await ShowMessageAsync("Backup created", $"Your GameHub database was backed up to:\n{file.Path}");
+            await ShowMessageAsync("Резервная копия создана", $"Резервная копия GameHub сохранена здесь:\n{file.Path}");
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Backup failed", ex.Message);
+            await ShowMessageAsync("Не удалось создать резервную копию", ex.Message);
         }
     }
 
@@ -687,11 +687,11 @@ public sealed partial class MainWindow : Window
         try
         {
             var safetyBackup = await _backupService.RestoreBackupAsync(file.Path);
-            await ShowMessageAsync("Database restored", $"The selected backup has been restored. Your previous database was saved here:\n{safetyBackup}");
+            await ShowMessageAsync("База данных восстановлена", $"Выбранная копия восстановлена. Предыдущая база сохранена здесь:\n{safetyBackup}");
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Restore failed", ex.Message);
+            await ShowMessageAsync("Не удалось восстановить базу", ex.Message);
         }
     }
 
@@ -734,7 +734,7 @@ public sealed partial class MainWindow : Window
         SettingsPanel.Visibility = Visibility.Collapsed;
 
         PageTitle.Text = "Об игре";
-        PageSubtitle.Text = $"{game.Title}  ·  {FormatPlatformName(game.PlatformId)}  ·  {(game.IsInstalled ? "Installed" : "Not installed")}";
+        PageSubtitle.Text = $"{game.Title}  ·  {FormatPlatformName(game.PlatformId)}  ·  {(game.IsInstalled ? "Установлена" : "Не установлена")}";
         GameDetailsPanel.Visibility = Visibility.Visible;
         GameDetailsPanel.Children.Clear();
 
@@ -821,18 +821,18 @@ public sealed partial class MainWindow : Window
         var statusLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         statusLine.Children.Add(DetailPill(FormatPlatformName(game.PlatformId)));
         statusLine.Children.Add(DetailPill(game.IsInstalled ? "Installed" : "Not installed"));
-        if (game.IsFavorite) statusLine.Children.Add(DetailPill("Favorite"));
+        if (game.IsFavorite) statusLine.Children.Add(DetailPill("В избранном"));
         heroInfo.Children.Add(statusLine);
-        heroInfo.Children.Add(DetailText(game.Description ?? "No description has been added yet.", 13, false, "GameHubSecondaryTextBrush"));
+        heroInfo.Children.Add(DetailText(game.Description ?? "Описание пока не добавлено.", 13, false, "GameHubSecondaryTextBrush"));
         var stats = new Grid { ColumnSpacing = 14, Margin = new Thickness(0, 8, 0, 0) };
         for (var i = 0; i < 3; i++) stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        stats.Children.Add(DetailMetric("PLAYTIME", FormatDuration(game.TotalPlaytimeSeconds)));
-        var ratingLabel = game.UserRating is { } rating ? $"{rating}/10" : "Not rated";
-        var ratingMetric = DetailMetric("YOUR RATING", ratingLabel);
+        stats.Children.Add(DetailMetric("ВРЕМЯ В ИГРЕ", FormatDuration(game.TotalPlaytimeSeconds)));
+        var ratingLabel = game.UserRating is { } rating ? $"{rating}/10" : "Нет оценки";
+        var ratingMetric = DetailMetric("ВАША ОЦЕНКА", ratingLabel);
         Grid.SetColumn(ratingMetric, 1);
         stats.Children.Add(ratingMetric);
-        var lastPlayed = game.LastPlayedAtUtc is { } last ? last.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) : "Never";
-        var recentMetric = DetailMetric("LAST PLAYED", lastPlayed);
+        var lastPlayed = game.LastPlayedAtUtc is { } last ? last.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) : "Никогда";
+        var recentMetric = DetailMetric("ПОСЛЕДНИЙ ЗАПУСК", lastPlayed);
         Grid.SetColumn(recentMetric, 2);
         stats.Children.Add(recentMetric);
         heroInfo.Children.Add(stats);
@@ -851,7 +851,7 @@ public sealed partial class MainWindow : Window
         information.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         information.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var metadata = new StackPanel { Spacing = 10 };
-        metadata.Children.Add(DetailText("Game information", 17, true, "GameHubTextBrush"));
+        metadata.Children.Add(DetailText("Информация об игре", 17, true, "GameHubTextBrush"));
         AddDetailValue(metadata, "Developer", game.Developer);
         AddDetailValue(metadata, "Publisher", game.Publisher);
         AddDetailValue(metadata, "Genre", game.Genre);
@@ -861,9 +861,9 @@ public sealed partial class MainWindow : Window
         information.Children.Add(metadataCard);
 
         var installation = new StackPanel { Spacing = 10 };
-        installation.Children.Add(DetailText("Installation and launch", 17, true, "GameHubTextBrush"));
-        AddDetailValue(installation, "Installation folder", game.InstallDirectory);
-        AddDetailValue(installation, "Executable", game.ExecutablePath);
+        installation.Children.Add(DetailText("Установка и запуск", 17, true, "GameHubTextBrush"));
+        AddDetailValue(installation, "Папка установки", game.InstallDirectory);
+        AddDetailValue(installation, "Исполняемый файл", game.ExecutablePath);
         AddDetailValue(installation, "Рабочая папка", game.WorkingDirectory);
         AddDetailValue(installation, "Параметры запуска", game.LaunchArguments);
         var installationCard = DetailCard(installation);
@@ -873,7 +873,7 @@ public sealed partial class MainWindow : Window
 
         if (string.IsNullOrWhiteSpace(game.Description))
         {
-            page.Children.Add(DetailText("Add a description, release date, publisher, or other metadata using Edit details.", 12, false, "GameHubMutedBrush"));
+            page.Children.Add(DetailText("Добавьте описание, дату выхода, издателя и другие сведения через кнопку «Изменить…».", 12, false, "GameHubMutedBrush"));
         }
 
         GameDetailsPanel.Children.Add(new ScrollViewer
@@ -894,23 +894,23 @@ public sealed partial class MainWindow : Window
                 : await _gameLauncher.LaunchUriAsync(launchUri!);
             if (!launch.Started)
             {
-                await ShowMessageAsync("Could not launch game", launch.Error ?? "Windows did not start the game.");
+                await ShowMessageAsync("Не удалось запустить игру", launch.Error ?? "Windows не смогла запустить игру.");
                 return;
             }
 
             if (executableAvailable && launch.ProcessId is not null)
             {
                 await _playSessionService.StartTrackingAsync(game.Id, launch.ProcessId.Value, launch.ProcessStartedAtUtc);
-                await ShowMessageAsync("Game launched", $"{game.Title} started. GameHub is tracking this session.");
+                await ShowMessageAsync("Игра запущена", $"{game.Title} started. GameHub is tracking this session.");
             }
             else
             {
-                await ShowMessageAsync("Launch requested", $"The platform client received the launch request for {game.Title}. Playtime tracking is not available for URI-based launches yet.");
+                await ShowMessageAsync("Запуск передан лаунчеру", $"Лаунчер получил команду запуска игры «{game.Title}». Учёт игрового времени для такого способа запуска пока недоступен.");
             }
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Game launch failed", ex.Message);
+            await ShowMessageAsync("Ошибка запуска игры", ex.Message);
         }
     }
 
@@ -1039,10 +1039,10 @@ public sealed partial class MainWindow : Window
 
                 var extension = Path.GetExtension(file.Name).ToLowerInvariant();
                 if (extension is not (".png" or ".jpg" or ".jpeg" or ".webp"))
-                    throw new InvalidOperationException("Choose a PNG, JPG, JPEG, or WEBP image.");
+                    throw new InvalidOperationException("Выберите изображение PNG, JPG, JPEG или WEBP.");
                 var imageInfo = new FileInfo(file.Path);
                 if (!imageInfo.Exists || imageInfo.Length <= 0 || imageInfo.Length > 20 * 1024 * 1024)
-                    throw new InvalidOperationException("The cover image must be between 1 byte and 20 MB.");
+                    throw new InvalidOperationException("Размер обложки должен быть от 1 байта до 20 МБ.");
                 var coverDirectory = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "GameHub", "covers");
@@ -1122,10 +1122,10 @@ public sealed partial class MainWindow : Window
             {
                 var executablePath = string.IsNullOrWhiteSpace(executableBox.Text) ? null : Path.GetFullPath(executableBox.Text.Trim());
                 if (executablePath is not null && (!File.Exists(executablePath) || !Path.GetExtension(executablePath).Equals(".exe", StringComparison.OrdinalIgnoreCase)))
-                    throw new InvalidOperationException("The executable path must point to an existing .exe file.");
+                    throw new InvalidOperationException("Укажите путь к существующему файлу .exe.");
                 var workingDirectory = string.IsNullOrWhiteSpace(workingDirectoryBox.Text) ? null : Path.GetFullPath(workingDirectoryBox.Text.Trim());
                 if (workingDirectory is not null && !Directory.Exists(workingDirectory))
-                    throw new InvalidOperationException("The working directory does not exist.");
+                    throw new InvalidOperationException("Рабочая папка не существует.");
 
                 game.Rename(titleBox.Text);
                 game.SetMetadata(descriptionBox.Text, developerBox.Text, publisherBox.Text, genreBox.Text, game.ReleaseDate);
@@ -1263,13 +1263,13 @@ public sealed partial class MainWindow : Window
             var openSessions = await _sessionRepository.GetOpenSessionsAsync();
             if (openSessions.Any(session => session.GameId == game.Id))
             {
-                await ShowMessageAsync("Game is still running", "Close the game before removing it from GameHub so its active playtime session can be finalized.");
+                await ShowMessageAsync("Игра ещё запущена", "Закройте игру перед удалением из GameHub, чтобы завершить учёт игрового времени.");
                 return;
             }
 
             var confirmation = new ContentDialog
             {
-                Title = $"Remove {game.Title} from GameHub?",
+                Title = $"Удалить игру «{game.Title}» из GameHub?",
                 Content = "Будет удалена запись из библиотеки, история игрового времени и принадлежность к коллекциям. Игра и её файлы не будут удалены.",
                 PrimaryButtonText = "Удалить из библиотеки",
                 CloseButtonText = "Отмена",
@@ -1322,7 +1322,7 @@ public sealed partial class MainWindow : Window
                 }
                 catch (Exception trackingError)
                 {
-                    await ShowMessageAsync("Game launched, tracking unavailable", $"{game.Title} started, but its playtime session could not be recorded: {trackingError.Message}");
+                    await ShowMessageAsync("Игра запущена, учёт времени недоступен", $"Игра «{game.Title}» запущена, но не удалось начать учёт времени: {trackingError.Message}");
                 }
             }
             else
@@ -1366,7 +1366,7 @@ public sealed partial class MainWindow : Window
             CollectionGamesGrid.ItemsSource = null;
             CollectionGamesGrid.Visibility = Visibility.Collapsed;
             CollectionGamesEmpty.Text = collections.Count == 0
-                ? "No collections yet. Create one to organize your games."
+                ? "Коллекций пока нет. Создайте коллекцию, чтобы упорядочить игры."
                 : "Select a collection to view its games.";
             CollectionGamesEmpty.Visibility = Visibility.Visible;
             if (selectedId is not null)
@@ -1374,7 +1374,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Collections could not be loaded", ex.Message);
+            await ShowMessageAsync("Не удалось загрузить коллекции", ex.Message);
         }
     }
 
@@ -1387,13 +1387,13 @@ public sealed partial class MainWindow : Window
                 .Select(item => new GamePresentation(item.Game, item.Reason))
                 .ToArray();
             DiscoverStatus.Text = recommendations.Count == 0
-                ? "Add genre information, favorites, or ratings to build a useful recommendation profile."
+                ? "Добавьте жанры, отметьте любимые игры или выставьте оценки — так рекомендации станут точнее."
                 : $"{recommendations.Count} suggestions based on your library. Each one includes a reason.";
         }
         catch (Exception ex)
         {
             DiscoverList.ItemsSource = Array.Empty<GamePresentation>();
-            DiscoverStatus.Text = $"Recommendations could not be loaded: {ex.Message}";
+            DiscoverStatus.Text = $"Не удалось загрузить рекомендации: {ex.Message}";
         }
     }
 
@@ -1415,12 +1415,12 @@ public sealed partial class MainWindow : Window
             else if (articles.Count == 0)
                 NewsStatus.Text = "Свежих новостей нет. Проверьте подключение или попробуйте позже.";
             else
-                NewsStatus.Text = $"Showing {articles.Count} recent articles from your Steam library. Select an article to open its source.";
+                NewsStatus.Text = $"Последние новости {articles.Count} игр из вашей библиотеки Steam. Нажмите на новость, чтобы открыть источник.";
         }
         catch (Exception ex)
         {
             NewsList.ItemsSource = Array.Empty<NewsPresentation>();
-            NewsStatus.Text = $"News could not be loaded: {ex.Message}";
+            NewsStatus.Text = $"Не удалось загрузить новости: {ex.Message}";
         }
         finally
         {
@@ -1438,7 +1438,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Article could not be opened", ex.Message);
+            await ShowMessageAsync("Не удалось открыть новость", ex.Message);
         }
     }
 
@@ -1457,19 +1457,19 @@ public sealed partial class MainWindow : Window
                 .Take(6)
                 .Select(game => new StatLine(game.Title, FormatDuration(game.TotalPlaytimeSeconds)))
                 .ToList();
-            if (mostPlayed.Count == 0) mostPlayed.Add(new StatLine("No tracked playtime yet", "—"));
+            if (mostPlayed.Count == 0) mostPlayed.Add(new StatLine("Игровое время пока не учитывается", "—"));
             MostPlayedList.ItemsSource = mostPlayed;
 
             var platforms = games.GroupBy(game => game.PlatformId, StringComparer.OrdinalIgnoreCase)
                 .OrderByDescending(group => group.Count())
                 .Select(group => new StatLine(FormatPlatformName(group.Key), group.Count().ToString()))
                 .ToList();
-            if (platforms.Count == 0) platforms.Add(new StatLine("No platforms yet", "—"));
+            if (platforms.Count == 0) platforms.Add(new StatLine("Платформ пока нет", "—"));
             PlatformStatsList.ItemsSource = platforms;
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Statistics could not be loaded", ex.Message);
+            await ShowMessageAsync("Не удалось загрузить статистику", ex.Message);
         }
     }
 
@@ -1478,7 +1478,7 @@ public sealed partial class MainWindow : Window
         "steam" => "Steam",
         "epic" => "Epic Games",
         "xbox" => "Xbox",
-        "manual" => "Manual",
+        "manual" => "Вручную",
         _ => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(platformId)
     };
 
@@ -1504,7 +1504,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Collection could not be created", ex.Message);
+            await ShowMessageAsync("Не удалось создать коллекцию", ex.Message);
         }
     }
 
@@ -1541,7 +1541,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Game could not be added to collection", ex.Message);
+            await ShowMessageAsync("Не удалось добавить игру в коллекцию", ex.Message);
         }
     }
 
@@ -1559,7 +1559,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Collection could not be opened", ex.Message);
+            await ShowMessageAsync("Не удалось открыть коллекцию", ex.Message);
         }
     }
 
@@ -1583,7 +1583,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Collection could not be deleted", ex.Message);
+            await ShowMessageAsync("Не удалось удалить коллекцию", ex.Message);
         }
     }
 
@@ -1611,7 +1611,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            await ShowMessageAsync("Game could not be removed from collection", ex.Message);
+            await ShowMessageAsync("Не удалось убрать игру из коллекции", ex.Message);
         }
     }
 

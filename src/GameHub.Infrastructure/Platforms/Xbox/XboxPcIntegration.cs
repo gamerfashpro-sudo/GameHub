@@ -100,6 +100,8 @@ public sealed class XboxPcIntegration : IPlatformIntegration
             var gameId = (string?)identity?.Attribute("Name");
             var title = properties?.Elements().FirstOrDefault(element => element.Name.LocalName == "DisplayName")?.Value;
             if (string.IsNullOrWhiteSpace(title)) title = Path.GetFileName(gameDirectory);
+            if (!string.IsNullOrWhiteSpace(title) && title.Contains('.') && title.Length < 64 && title.Split('.')[0].All(character => char.IsUpper(character) || char.IsDigit(character)))
+                title = null;
             if (string.IsNullOrWhiteSpace(gameId)) gameId = Path.GetFileName(gameDirectory);
             if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(gameId)) return null;
 
