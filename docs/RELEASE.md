@@ -58,7 +58,7 @@ On Windows PowerShell 7 or Windows PowerShell 5.1 with the .NET 8 SDK and Visual
 ./scripts/Build-Release.ps1
 ```
 
-The script performs restore, Release build, unit tests, self-contained `win-x64` publish, checks that `GameHub.exe` exists, creates `artifacts/GameHub-win-x64.zip`, and writes a matching SHA-256 file and a JSON build manifest containing the version, runtime, configuration, source commit (when available), and archive hash. `-SkipTests` is intended only for local packaging diagnostics; it must not be used for a verified release. `-OutputDirectory` can select another output folder.
+The script performs restore, Release build, unit tests, self-contained `win-x64` publish, checks that `GameHub.App.exe` exists, creates `artifacts/GameHub-win-x64.zip`, and writes a matching SHA-256 file and a JSON build manifest containing the version, runtime, configuration, source commit (when available), and archive hash. `-SkipTests` is intended only for local packaging diagnostics; it must not be used for a verified release. `-OutputDirectory` can select another output folder.
 
 The GitHub Actions workflow performs the same publish, packages the complete output directory, runs the same artifact audit, and uploads the ZIP, checksum, and build manifest. The workflow verifies required application binaries exist before packaging. Pushing a version tag such as `v0.1.0` additionally creates a GitHub Release with those files. The release workflow does not sign binaries; code signing remains a separate release gate.
 
