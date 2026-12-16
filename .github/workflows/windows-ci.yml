@@ -18,15 +18,15 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 8.0.x
 
       - name: Cache NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.nuget/packages
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/packages.lock.json') }}
@@ -56,11 +56,11 @@ jobs:
         shell: pwsh
         run: |
           $publish = "artifacts/GameHub-win-x64"
-          $required = @("GameHub.App.exe", "GameHub.App.dll", "GameHub.Core.dll", "GameHub.Infrastructure.dll")
+          $required = @("GameHub.exe", "GameHub.dll", "GameHub.Core.dll", "GameHub.Infrastructure.dll")
           foreach ($file in $required) {
             if (-not (Test-Path (Join-Path $publish $file))) { throw "Missing publish output: $file" }
           }
-          if ((Get-Item (Join-Path $publish "GameHub.App.exe")).Length -le 0) { throw "GameHub.App.exe is empty" }
+          if ((Get-Item (Join-Path $publish "GameHub.exe")).Length -le 0) { throw "GameHub.exe is empty" }
 
       - name: Package release and calculate SHA-256
         shell: pwsh
@@ -90,7 +90,7 @@ jobs:
             -ManifestPath "artifacts/GameHub-win-x64.manifest.json"
 
       - name: Upload Windows x64 release package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: GameHub-win-x64
           path: |
@@ -101,7 +101,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: gamehub-test-results
           path: '**/TestResults/*.trx'
@@ -116,7 +116,7 @@ jobs:
       actions: read
     steps:
       - name: Check out release notes
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Download verified build artifacts
         uses: actions/download-artifact@v4
