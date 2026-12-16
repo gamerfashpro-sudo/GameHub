@@ -1585,7 +1585,7 @@ public sealed partial class MainWindow : Window
             get
             {
                 if (string.IsNullOrWhiteSpace(Game.CoverPath) || !File.Exists(Game.CoverPath)) return null;
-                try { return new BitmapImage(new Uri(game.CoverPath)); }
+                try { return new BitmapImage(new Uri(Game.CoverPath)); }
                 catch { return null; }
             }
         }
