@@ -48,7 +48,7 @@ try {
         if ($entry.Length -gt 0) { $entries[$normalizedName] = $entry }
     }
 
-    $required = @('GameHub.App.exe', 'GameHub.App.dll', 'GameHub.Core.dll', 'GameHub.Infrastructure.dll')
+    $required = @('GameHub.exe', 'GameHub.dll', 'GameHub.Core.dll', 'GameHub.Infrastructure.dll')
     foreach ($name in $required) {
         if (-not $entries.ContainsKey($name)) { throw "Archive is missing required payload: $name" }
     }
