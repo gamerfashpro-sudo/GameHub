@@ -23,7 +23,8 @@ if ($checksumLine -notmatch '^(?<hash>[0-9a-fA-F]{64})\s+\*?(?<file>.+)$') {
     throw "Checksum file has an invalid format: $checksum"
 }
 $expectedHash = $Matches.hash.ToLowerInvariant()
-if ([IO.Path]::GetFileName($checksumLine -replace '^[0-9a-fA-F]{64}\s+\*?', '') -ne [IO.Path]::GetFileName($archive)) {
+$checksumFileName = $checksumLine -replace '^[0-9a-fA-F]{64}\s+\*?', ''
+if ([IO.Path]::GetFileName($checksumFileName) -ne [IO.Path]::GetFileName($archive)) {
     throw 'Checksum file refers to a different archive.'
 }
 
