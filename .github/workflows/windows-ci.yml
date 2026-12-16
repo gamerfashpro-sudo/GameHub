@@ -98,9 +98,9 @@ jobs:
         with:
           name: GameHub
           path: |
-            artifacts/$releaseName.zip
-            artifacts/$releaseName.zip.sha256
-            artifacts/GameHub-win-x64.manifest.json
+            artifacts/GameHub-v*.zip
+            artifacts/GameHub-v*.zip.sha256
+            artifacts/GameHub-v*.manifest.json
           if-no-files-found: error
 
       - name: Upload test results
