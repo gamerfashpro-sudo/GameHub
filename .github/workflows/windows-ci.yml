@@ -91,7 +91,7 @@ jobs:
           ./scripts/Test-ReleaseArtifact.ps1 `
             -ArchivePath "artifacts/GameHub-${{ github.ref_name }}.zip" `
             -ChecksumPath "artifacts/GameHub-${{ github.ref_name }}.zip.sha256" `
-            -ManifestPath "artifacts/GameHub-${{ github.ref_name }}.manifest.json"
+            -ManifestPath "artifacts/$releaseName.manifest.json"
 
       - name: Upload Windows x64 release package
         uses: actions/upload-artifact@v5
