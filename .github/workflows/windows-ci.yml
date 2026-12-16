@@ -67,7 +67,7 @@ jobs:
         run: |
           $version = "0.1.0"
           $releaseName = "GameHub-v$version"
-          $archive = "artifacts/$releaseName.zip"
+          $archive = "artifacts/GameHub-${{ github.ref_name }}.zip"
           Compress-Archive -Path "artifacts/GameHub-win-x64/*" -DestinationPath $archive -CompressionLevel Optimal
           $hash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $releaseName.zip" | Set-Content -Path "$archive.sha256" -Encoding ascii
@@ -81,7 +81,7 @@ jobs:
             archiveSha256 = $hash
             createdUtc = [DateTime]::UtcNow.ToString("o")
           }
-          $manifest | ConvertTo-Json -Depth 4 | Set-Content -Path "artifacts/$releaseName.manifest.json" -Encoding utf8
+          $manifest | ConvertTo-Json -Depth 4 | Set-Content -Path "artifacts/GameHub-${{ github.ref_name }}.manifest.json" -Encoding utf8
 
       - name: Verify packaged release artifact
         shell: pwsh
@@ -89,9 +89,9 @@ jobs:
           $version = "0.1.0"
           $releaseName = "GameHub-v$version"
           ./scripts/Test-ReleaseArtifact.ps1 `
-            -ArchivePath "artifacts/$releaseName.zip" `
-            -ChecksumPath "artifacts/$releaseName.zip.sha256" `
-            -ManifestPath "artifacts/$releaseName.manifest.json"
+            -ArchivePath "artifacts/GameHub-${{ github.ref_name }}.zip" `
+            -ChecksumPath "artifacts/GameHub-${{ github.ref_name }}.zip.sha256" `
+            -ManifestPath "artifacts/GameHub-${{ github.ref_name }}.manifest.json"
 
       - name: Upload Windows x64 release package
         uses: actions/upload-artifact@v5
@@ -134,8 +134,8 @@ jobs:
           name: GameHub ${{ github.ref_name }}
           body_path: docs/CHANGELOG.md
           files: |
-            artifacts/$releaseName.zip
-            artifacts/$releaseName.zip.sha256
+            artifacts/GameHub-${{ github.ref_name }}.zip
+            artifacts/GameHub-${{ github.ref_name }}.zip.sha256
             artifacts/GameHub-win-x64.manifest.json
           fail_on_unmatched_files: true
           generate_release_notes: true
