@@ -16,10 +16,12 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Push-Location $repoRoot
 try {
     $outputRoot = Join-Path $repoRoot $OutputDirectory
+    $version = '0.1.0'
+    $releaseName = "GameHub-v$version"
     $publishDirectory = Join-Path $outputRoot 'GameHub-win-x64'
-    $archivePath = Join-Path $outputRoot 'GameHub-win-x64.zip'
+    $archivePath = Join-Path $outputRoot "$releaseName.zip"
     $checksumPath = "$archivePath.sha256"
-    $manifestPath = Join-Path $outputRoot 'GameHub-win-x64.manifest.json'
+    $manifestPath = Join-Path $outputRoot "$releaseName.manifest.json"
 
     New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
     if (Test-Path $publishDirectory) { Remove-Item $publishDirectory -Recurse -Force }
