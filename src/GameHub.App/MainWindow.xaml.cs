@@ -75,7 +75,7 @@ public sealed partial class MainWindow : Window
             var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
             Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId).SetIcon(iconPath);
         }
-        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Could not set GameHub window icon: {ex.Message}"); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Не удалось установить значок окна GameHub: {ex.Message}"); }
     }
 
     private void MainWindow_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
@@ -136,11 +136,11 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Could not load GameHub preferences: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"Не удалось загрузить настройки GameHub: {ex.Message}");
         }
 
         try { await RefreshGenreFilterAsync(); }
-        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Could not initialize genre filters: {ex.Message}"); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Не удалось подготовить фильтры жанров: {ex.Message}"); }
         _isReady = true;
         await RefreshLibraryAsync();
     }
@@ -165,7 +165,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Could not save GameHub preferences: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"Не удалось сохранить настройки GameHub: {ex.Message}");
         }
     }
 
@@ -175,11 +175,18 @@ public sealed partial class MainWindow : Window
         {
             var games = await _libraryService.GetGamesAsync(_query);
             await RefreshGenreFilterAsync();
-            await EnsureSteamCoversAsync(games);
+            var coverTask = EnsureSteamCoversAsync(games);
             var rows = games.Select(game => new GamePresentation(game)).ToArray();
             GamesGrid.ItemsSource = rows;
             GamesList.ItemsSource = rows;
             GamesCompact.ItemsSource = rows;
+            _ = coverTask.ContinueWith(_ => DispatcherQueue.TryEnqueue(() =>
+            {
+                var refreshedRows = games.Select(game => new GamePresentation(game)).ToArray();
+                GamesGrid.ItemsSource = refreshedRows;
+                GamesList.ItemsSource = refreshedRows;
+                GamesCompact.ItemsSource = refreshedRows;
+            }), TaskScheduler.Default);
             LibraryCount.Text = $"{games.Count} {GetGameWord(games.Count)}";
             EmptyState.Visibility = games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             GamesGrid.Visibility = games.Count == 0 || ViewSelector.SelectedIndex != 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -209,7 +216,7 @@ public sealed partial class MainWindow : Window
     {
         var coverDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GameHub", "covers");
         try { Directory.CreateDirectory(coverDirectory); }
-        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Could not create cover cache: {ex.Message}"); return; }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Не удалось создать кэш обложек: {ex.Message}"); return; }
 
         var missing = games.Where(game => game.PlatformId.Equals("steam", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrWhiteSpace(game.PlatformGameId)
@@ -249,7 +256,7 @@ public sealed partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Could not download Steam cover for {game.Title}: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Не удалось загрузить обложку Steam для игры {game.Title}: {ex.Message}");
                 try { if (File.Exists(destination) && new FileInfo(destination).Length == 0) File.Delete(destination); } catch { }
             }
         }));
@@ -1005,7 +1012,7 @@ public sealed partial class MainWindow : Window
         if (game.IsInstalled && platformIntegration is not null && !string.IsNullOrWhiteSpace(game.PlatformGameId))
         {
             try { platformLaunchUri = await platformIntegration.GetLaunchUriAsync(game.PlatformGameId); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Platform launch URI unavailable: {ex.Message}"); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Не удалось определить ссылку запуска: {ex.Message}"); }
         }
         var canLaunchExecutable = game.IsInstalled && !string.IsNullOrWhiteSpace(game.ExecutablePath) && File.Exists(game.ExecutablePath);
         var canLaunch = canLaunchExecutable || !string.IsNullOrWhiteSpace(platformLaunchUri);
