@@ -702,7 +702,7 @@ public sealed partial class MainWindow : Window
         var cover = new Image { Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill };
         if (!string.IsNullOrWhiteSpace(game.CoverPath) && File.Exists(game.CoverPath))
         {
-            try { cover.Source = new BitmapImage(new Uri(game.CoverPath)); }
+            try { cover.Source = new BitmapImage(new Uri(Game.CoverPath)); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Could not load game cover: {ex.Message}"); }
         }
         var coverVisual = new Grid();
@@ -1546,44 +1546,57 @@ public sealed partial class MainWindow : Window
 
     public sealed record StatLine(string Title, string Value);
 
-    public sealed class NewsPresentation(NewsArticle article)
+    public sealed class NewsPresentation
     {
-        public NewsArticle Article { get; } = article;
-        public string GameTitle => article.GameTitle;
-        public string Title => article.Title;
-        public string Summary => article.Summary;
-        public string PublishedLabel => article.PublishedAtUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
-        public string SourceLabel => article.Source + "  ·  Open source";
+        public NewsPresentation(NewsArticle article) => Article = article;
+        public NewsArticle Article { get; }
+        public string GameTitle => Article.GameTitle;
+        public string Title => Article.Title;
+        public string Summary => Article.Summary;
+        public string PublishedLabel => Article.PublishedAtUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+        public string SourceLabel => Article.Source + "  ·  Open source";
     }
 
-    public sealed class CollectionPresentation(GameCollection collection, int gameCount)
+    public sealed class CollectionPresentation
     {
-        public GameCollection Collection { get; } = collection;
-        public string Name => collection.Name;
-        public string? Description => collection.Description;
-        public string GameCountLabel => $"{gameCount} {(gameCount == 1 ? "game" : "games")}";
+        private readonly int _gameCount;
+        public CollectionPresentation(GameCollection collection, int gameCount)
+        {
+            Collection = collection;
+            _gameCount = gameCount;
+        }
+        public GameCollection Collection { get; }
+        public string Name => Collection.Name;
+        public string? Description => Collection.Description;
+        public string GameCountLabel => $"{_gameCount} {(_gameCount == 1 ? "game" : "games")}";
     }
 
-    public sealed class GamePresentation(Game game, string? recommendationReason = null)
+    public sealed class GamePresentation
     {
-        public Game Game { get; } = game;
+        private readonly string? _recommendationReason;
+        public GamePresentation(Game game, string? recommendationReason = null)
+        {
+            Game = game;
+            _recommendationReason = recommendationReason;
+        }
+        public Game Game { get; }
         public BitmapImage? CoverImage
         {
             get
             {
-                if (string.IsNullOrWhiteSpace(game.CoverPath) || !File.Exists(game.CoverPath)) return null;
+                if (string.IsNullOrWhiteSpace(Game.CoverPath) || !File.Exists(Game.CoverPath)) return null;
                 try { return new BitmapImage(new Uri(game.CoverPath)); }
                 catch { return null; }
             }
         }
-        public string Title => game.Title;
-        public string Developer => game.UserRating is { } rating
-            ? $"{game.Developer ?? "No developer info"}  ·  ★ {rating}/10"
-            : game.Developer ?? string.Empty;
-        public string Subtitle => $"{game.PlatformId.ToUpperInvariant()}  ·  {(game.IsInstalled ? "Installed" : "Not installed")}" + (game.IsFavorite ? "  ·  Favorite" : string.Empty);
-        public string Platform => game.PlatformId.ToUpperInvariant();
-        public string Playtime => FormatDuration(game.TotalPlaytimeSeconds);
-        public string RecommendationReason => recommendationReason ?? string.Empty;
+        public string Title => Game.Title;
+        public string Developer => Game.UserRating is { } rating
+            ? $"{Game.Developer ?? "No developer info"}  ·  ★ {rating}/10"
+            : Game.Developer ?? string.Empty;
+        public string Subtitle => $"{Game.PlatformId.ToUpperInvariant()}  ·  {(Game.IsInstalled ? "Installed" : "Not installed")}" + (Game.IsFavorite ? "  ·  Favorite" : string.Empty);
+        public string Platform => Game.PlatformId.ToUpperInvariant();
+        public string Playtime => FormatDuration(Game.TotalPlaytimeSeconds);
+        public string RecommendationReason => _recommendationReason ?? string.Empty;
     }
 
     private async Task ShowMessageAsync(string title, string message)
