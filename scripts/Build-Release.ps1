@@ -50,7 +50,7 @@ try {
         --output $publishDirectory
     if ($LASTEXITCODE -ne 0) { throw 'Windows x64 publish failed.' }
 
-    $requiredPayload = @('GameHub.App.exe', 'GameHub.App.dll', 'GameHub.Core.dll', 'GameHub.Infrastructure.dll')
+    $requiredPayload = @('GameHub.exe', 'GameHub.dll', 'GameHub.Core.dll', 'GameHub.Infrastructure.dll')
     foreach ($file in $requiredPayload) {
         $payloadPath = Join-Path $publishDirectory $file
         if (-not (Test-Path -LiteralPath $payloadPath -PathType Leaf)) {
