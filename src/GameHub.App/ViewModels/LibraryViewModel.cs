@@ -8,11 +8,20 @@ namespace GameHub.App.ViewModels;
 
 public partial class LibraryViewModel(LibraryService libraryService) : ObservableObject
 {
-    [ObservableProperty]
-    private string searchText = string.Empty;
+    private string _searchText = string.Empty;
+    private bool _isLoading;
 
-    [ObservableProperty]
-    private bool isLoading;
+    public string SearchText
+    {
+        get => _searchText;
+        set => SetProperty(ref _searchText, value);
+    }
+
+    public bool IsLoading
+    {
+        get => _isLoading;
+        private set => SetProperty(ref _isLoading, value);
+    }
 
     public ObservableCollection<Game> Games { get; } = [];
 
