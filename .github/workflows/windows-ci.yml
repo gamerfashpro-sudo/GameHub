@@ -65,10 +65,12 @@ jobs:
       - name: Package release and calculate SHA-256
         shell: pwsh
         run: |
-          $archive = "artifacts/GameHub-win-x64.zip"
+          $version = "0.1.0"
+          $releaseName = "GameHub-v$version"
+          $archive = "artifacts/$releaseName.zip"
           Compress-Archive -Path "artifacts/GameHub-win-x64/*" -DestinationPath $archive -CompressionLevel Optimal
           $hash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  GameHub-win-x64.zip" | Set-Content -Path "$archive.sha256" -Encoding ascii
+          "$hash  $releaseName.zip" | Set-Content -Path "$archive.sha256" -Encoding ascii
           $manifest = [ordered]@{
             application = "GameHub"
             version = "0.1.0"
@@ -79,23 +81,23 @@ jobs:
             archiveSha256 = $hash
             createdUtc = [DateTime]::UtcNow.ToString("o")
           }
-          $manifest | ConvertTo-Json -Depth 4 | Set-Content -Path "artifacts/GameHub-win-x64.manifest.json" -Encoding utf8
+          $manifest | ConvertTo-Json -Depth 4 | Set-Content -Path "artifacts/$releaseName.manifest.json" -Encoding utf8
 
       - name: Verify packaged release artifact
         shell: pwsh
         run: |
           ./scripts/Test-ReleaseArtifact.ps1 `
-            -ArchivePath "artifacts/GameHub-win-x64.zip" `
-            -ChecksumPath "artifacts/GameHub-win-x64.zip.sha256" `
+            -ArchivePath "artifacts/$releaseName.zip" `
+            -ChecksumPath "artifacts/$releaseName.zip.sha256" `
             -ManifestPath "artifacts/GameHub-win-x64.manifest.json"
 
       - name: Upload Windows x64 release package
         uses: actions/upload-artifact@v5
         with:
-          name: GameHub-win-x64
+          name: GameHub
           path: |
-            artifacts/GameHub-win-x64.zip
-            artifacts/GameHub-win-x64.zip.sha256
+            artifacts/$releaseName.zip
+            artifacts/$releaseName.zip.sha256
             artifacts/GameHub-win-x64.manifest.json
           if-no-files-found: error
 
@@ -130,8 +132,8 @@ jobs:
           name: GameHub ${{ github.ref_name }}
           body_path: docs/CHANGELOG.md
           files: |
-            artifacts/GameHub-win-x64.zip
-            artifacts/GameHub-win-x64.zip.sha256
+            artifacts/$releaseName.zip
+            artifacts/$releaseName.zip.sha256
             artifacts/GameHub-win-x64.manifest.json
           fail_on_unmatched_files: true
           generate_release_notes: true
